@@ -1,0 +1,129 @@
+@model IEnumerable<JayMatajiGroups.Models.Customer>
+@{
+    ViewData["Title"] = "Customers";
+}
+
+<!-- Search/Filter Bar -->
+<div class="crm-card mb-3">
+    <div class="crm-card-body py-3">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label">Search</label>
+                <input type="text" name="search" class="form-control" placeholder="Name, mobile, code..." value="@ViewBag.Search" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Type</label>
+                <select name="type" class="form-select">
+                    <option value="">All Types</option>
+                    @foreach (var t in new[]{"Buyer","Seller","Tenant","Investor"})
+                    { <option value="@t" selected="@(ViewBag.Type == t ? "selected" : null)">@t</option> }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Status</label>
+                <select name="status" class="form-select">
+                    <option value="">All Status</option>
+                    @foreach (var s in new[]{"Active","Hot","Cold","Closed","Lost"})
+                    { <option value="@s" selected="@(ViewBag.Status == s ? "selected" : null)">@s</option> }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Lead Source</label>
+                <select name="leadSource" class="form-select">
+                    <option value="">All Sources</option>
+                    @foreach (var s in new[]{"Walk-in","Website","Referral","Social Media","Other"})
+                    { <option value="@s" selected="@(ViewBag.LeadSource == s ? "selected" : null)">@s</option> }
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-grow-1"><i class="fas fa-search me-1"></i>Filter</button>
+                <a href="/Customer" class="btn btn-outline-secondary"><i class="fas fa-times"></i></a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Header -->
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="text-muted small">Showing <strong>@Model.Count()</strong> customers</div>
+    <a href="/Customer/Create" class="btn btn-primary"><i class="fas fa-user-plus me-2"></i>Add Customer</a>
+</div>
+
+<!-- Table -->
+<div class="crm-card">
+    <div class="table-responsive">
+        <table class="crm-table">
+            <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Name</th>
+                    <th>Mobile</th>
+                    <th>Type</th>
+                    <th>Location</th>
+                    <th>Budget</th>
+                    <th>Status</th>
+                    <th>Follow-up</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var c in Model)
+                {
+                    <tr>
+                        <td><span class="badge bg-light text-dark border">@c.CustomerCode</span></td>
+                        <td>
+                            <div class="fw-semibold">@c.FullName</div>
+                            <div class="text-muted small">@c.Email</div>
+                        </td>
+                        <td>
+                            <div>@c.Mobile</div>
+                            @if (!string.IsNullOrEmpty(c.WhatsApp))
+                            {
+                                <a href="https://wa.me/91@c.WhatsApp.Replace(" ", "")" target="_blank" class="btn-whatsapp py-1 px-2" style="font-size:11px;">
+                                    <i class="fab fa-whatsapp"></i>
+                                </a>
+                            }
+                        </td>
+                        <td><span class="badge bg-primary">@c.CustomerType</span></td>
+                        <td>@c.PreferredLocation</td>
+                        <td class="text-nowrap">
+                            @if (c.BudgetMin.HasValue || c.BudgetMax.HasValue)
+                            {
+                                <small>₹@((c.BudgetMin/100000)?.ToString("N1"))L – ₹@((c.BudgetMax/100000)?.ToString("N1"))L</small>
+                            }
+                        </td>
+                        <td>
+                            <span class="status-badge @("status-" + c.Status?.ToLower())">@c.Status</span>
+                        </td>
+                        <td>
+                            @if (c.FollowUpDate.HasValue)
+                            {
+                                var isToday = c.FollowUpDate.Value.Date == DateTime.Today;
+                                var isPast = c.FollowUpDate.Value.Date < DateTime.Today;
+                                <span class="text-nowrap @(isToday ? "text-warning fw-bold" : isPast ? "text-danger" : "")">
+                                    @c.FollowUpDate.Value.ToString("dd MMM")
+                                    @if (isToday) { <i class="fas fa-bell ms-1"></i> }
+                                </span>
+                            }
+                        </td>
+                        <td>
+                            <div class="d-flex gap-1">
+                                <a href="/Customer/Details/@c.CustomerId" class="btn btn-sm btn-outline-primary" title="View"><i class="fas fa-eye"></i></a>
+                                <a href="/Customer/Edit/@c.CustomerId" class="btn btn-sm btn-outline-secondary" title="Edit"><i class="fas fa-edit"></i></a>
+                                <a href="/Requirement/ByCustomer/@c.CustomerId" class="btn btn-sm btn-outline-info" title="Requirements"><i class="fas fa-list-check"></i></a>
+                                <form method="post" action="/Customer/Delete/@c.CustomerId" onsubmit="return confirm('Delete @c.FullName?');" style="display:inline;">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete"><i class="fas fa-trash"></i></button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="9" class="text-center py-4 text-muted">No customers found.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

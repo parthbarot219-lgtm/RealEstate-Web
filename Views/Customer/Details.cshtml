@@ -1,0 +1,159 @@
+@model JayMatajiGroups.Models.Customer
+@{
+    ViewData["Title"] = "Customer: " + Model.FullName;
+    var followUps = ViewBag.FollowUps as List<JayMatajiGroups.Models.FollowUp> ?? new();
+    var chain = ViewBag.BrokerChain as List<JayMatajiGroups.Models.CustomerBrokerChain> ?? new();
+    var waMsg = Uri.EscapeDataString($"Hello {Model.FullName}, I am from Jay Mataji Groups Real Estate. I have some properties matching your requirement. Please let me know a convenient time to discuss.");
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-0">
+            <li class="breadcrumb-item"><a href="/Customer">Customers</a></li>
+            <li class="breadcrumb-item active">@Model.FullName</li>
+        </ol>
+    </nav>
+    <div class="d-flex gap-2">
+        @if (!string.IsNullOrEmpty(Model.WhatsApp))
+        {
+            <a href="https://wa.me/91@Model.WhatsApp.Replace(" ", "")?text=@waMsg" target="_blank" class="btn-whatsapp">
+                <i class="fab fa-whatsapp"></i> WhatsApp
+            </a>
+        }
+        <a href="/Customer/Edit/@Model.CustomerId" class="btn btn-outline-secondary btn-sm"><i class="fas fa-edit me-1"></i>Edit</a>
+        <a href="/FollowUp/Create/@Model.CustomerId" class="btn btn-outline-warning btn-sm"><i class="fas fa-phone me-1"></i>Add Follow-up</a>
+        <a href="/Requirement/ByCustomer/@Model.CustomerId" class="btn btn-outline-info btn-sm"><i class="fas fa-list-check me-1"></i>Requirements</a>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <!-- Profile Card -->
+        <div class="crm-card mb-3">
+            <div class="crm-card-body text-center py-4">
+                <div class="rounded-circle bg-primary d-inline-flex align-items-center justify-content-center mb-3" style="width:72px;height:72px;font-size:28px;color:white;font-weight:700;">
+                    @Model.FullName.Substring(0,1).ToUpper()
+                </div>
+                <h5 class="mb-1">@Model.FullName</h5>
+                <div class="mb-2">
+                    <span class="badge bg-primary me-1">@Model.CustomerType</span>
+                    <span class="status-badge status-@Model.Status?.ToLower()">@Model.Status</span>
+                </div>
+                <div class="text-muted small">@Model.CustomerCode</div>
+            </div>
+            <div class="crm-card-body border-top pt-3">
+                <div class="row g-2 text-sm">
+                    <div class="col-6"><i class="fas fa-phone text-muted me-2"></i>@Model.Mobile</div>
+                    @if (!string.IsNullOrEmpty(Model.WhatsApp)) {
+                        <div class="col-6"><i class="fab fa-whatsapp text-success me-2"></i>@Model.WhatsApp</div>
+                    }
+                    @if (!string.IsNullOrEmpty(Model.Email)) {
+                        <div class="col-12"><i class="fas fa-envelope text-muted me-2"></i>@Model.Email</div>
+                    }
+                    @if (!string.IsNullOrEmpty(Model.LeadSource)) {
+                        <div class="col-12"><i class="fas fa-bullseye text-muted me-2"></i>@Model.LeadSource</div>
+                    }
+                    @if (Model.FollowUpDate.HasValue) {
+                        <div class="col-12">
+                            <i class="fas fa-calendar text-warning me-2"></i>
+                            Follow-up: <strong>@Model.FollowUpDate.Value.ToString("dd MMM yyyy")</strong>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Requirement Summary -->
+        @if (!string.IsNullOrEmpty(Model.PreferredLocation))
+        {
+            <div class="crm-card mb-3">
+                <div class="crm-card-header"><h5><i class="fas fa-home me-2"></i>Requirement</h5></div>
+                <div class="crm-card-body">
+                    <table class="table table-sm mb-0">
+                        <tr><td class="text-muted">Location</td><td>@Model.PreferredLocation</td></tr>
+                        @if (!string.IsNullOrEmpty(Model.PropertyType)) {
+                            <tr><td class="text-muted">Type</td><td>@Model.PropertyType</td></tr>
+                        }
+                        @if (!string.IsNullOrEmpty(Model.BHK)) {
+                            <tr><td class="text-muted">BHK</td><td>@Model.BHK</td></tr>
+                        }
+                        @if (Model.BudgetMin.HasValue || Model.BudgetMax.HasValue) {
+                            <tr><td class="text-muted">Budget</td><td>₹@((Model.BudgetMin/100000)?.ToString("N1"))L – ₹@((Model.BudgetMax/100000)?.ToString("N1"))L</td></tr>
+                        }
+                        @if (!string.IsNullOrEmpty(Model.Furnishing)) {
+                            <tr><td class="text-muted">Furnishing</td><td>@Model.Furnishing</td></tr>
+                        }
+                    </table>
+                </div>
+            </div>
+        }
+
+        <!-- Broker Chain -->
+        @if (chain.Any())
+        {
+            <div class="crm-card">
+                <div class="crm-card-header"><h5><i class="fas fa-link me-2"></i>Broker Chain</h5></div>
+                <div class="crm-card-body">
+                    <div class="broker-chain">
+                        @foreach (var b in chain.OrderBy(c => c.ChainOrder))
+                        {
+                            <div class="broker-node">@b.BrokerName</div>
+                            <div class="broker-arrow">→</div>
+                        }
+                        <div class="broker-node company">Jay Mataji</div>
+                    </div>
+                    <a href="/Customer/BrokerChain/@Model.CustomerId" class="btn btn-sm btn-outline-primary mt-3 w-100">
+                        <i class="fas fa-edit me-1"></i>Edit Chain
+                    </a>
+                </div>
+            </div>
+        }
+        else
+        {
+            <a href="/Customer/BrokerChain/@Model.CustomerId" class="btn btn-outline-secondary w-100">
+                <i class="fas fa-link me-1"></i>Setup Broker Chain
+            </a>
+        }
+    </div>
+
+    <div class="col-lg-8">
+        <!-- Follow-ups -->
+        <div class="crm-card mb-3">
+            <div class="crm-card-header">
+                <h5><i class="fas fa-phone-volume me-2"></i>Follow-ups</h5>
+                <a href="/FollowUp/Create/@Model.CustomerId" class="btn btn-sm btn-primary">
+                    <i class="fas fa-plus me-1"></i>Add
+                </a>
+            </div>
+            <div class="table-responsive">
+                <table class="crm-table">
+                    <thead>
+                        <tr><th>Date</th><th>Notes</th><th>Status</th><th>Next</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var f in followUps)
+                        {
+                            <tr>
+                                <td>@f.FollowUpDate.ToString("dd MMM yyyy")</td>
+                                <td><div style="max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">@f.CallNotes</div></td>
+                                <td><span class="status-badge status-@f.Status?.ToLower()">@f.Status</span></td>
+                                <td>@f.NextFollowUpDate?.ToString("dd MMM")</td>
+                            </tr>
+                        }
+                        @if (!followUps.Any()) {
+                            <tr><td colspan="4" class="text-center text-muted py-3">No follow-ups recorded.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrEmpty(Model.Notes))
+        {
+            <div class="crm-card">
+                <div class="crm-card-header"><h5><i class="fas fa-sticky-note me-2"></i>Notes</h5></div>
+                <div class="crm-card-body">@Model.Notes</div>
+            </div>
+        }
+    </div>
+</div>

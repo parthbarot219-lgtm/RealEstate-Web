@@ -1,0 +1,182 @@
+@model JayMatajiGroups.Models.Customer
+@{
+    var isEdit = Model.CustomerId > 0;
+    ViewData["Title"] = isEdit ? "Edit Customer" : "Add Customer";
+    var brokers = ViewBag.Brokers as IEnumerable<JayMatajiGroups.Models.Broker> ?? Enumerable.Empty<JayMatajiGroups.Models.Broker>();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-0">
+            <li class="breadcrumb-item"><a href="/Customer">Customers</a></li>
+            <li class="breadcrumb-item active">@ViewData["Title"]</li>
+        </ol>
+    </nav>
+</div>
+
+<form method="post" asp-action="@(isEdit ? "Edit" : "Create")">
+    @Html.AntiForgeryToken()
+    @if (isEdit) { <input type="hidden" asp-for="CustomerId" /> }
+
+    <div class="row g-3">
+        <div class="col-lg-8">
+
+            <!-- Basic Info -->
+            <div class="crm-card mb-3">
+                <div class="crm-card-header"><h5><i class="fas fa-user me-2"></i>Basic Information</h5></div>
+                <div class="crm-card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="FullName" class="form-label">Full Name *</label>
+                            <input asp-for="FullName" class="form-control" placeholder="Customer full name" />
+                            <span asp-validation-for="FullName" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-3">
+                            <label asp-for="Mobile" class="form-label">Mobile *</label>
+                            <input asp-for="Mobile" class="form-control" placeholder="10-digit mobile" maxlength="10" />
+                            <span asp-validation-for="Mobile" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-3">
+                            <label asp-for="WhatsApp" class="form-label">WhatsApp</label>
+                            <input asp-for="WhatsApp" class="form-control" placeholder="WhatsApp no." />
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Email" class="form-label">Email</label>
+                            <input asp-for="Email" type="email" class="form-control" placeholder="email@example.com" />
+                        </div>
+                        <div class="col-md-3">
+                            <label asp-for="CustomerType" class="form-label">Customer Type *</label>
+                            <select asp-for="CustomerType" class="form-select">
+                                <option value="Buyer">Buyer</option>
+                                <option value="Seller">Seller</option>
+                                <option value="Tenant">Tenant</option>
+                                <option value="Investor">Investor</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label asp-for="Status" class="form-label">Status</label>
+                            <select asp-for="Status" class="form-select">
+                                <option value="Active">Active</option>
+                                <option value="Hot">Hot</option>
+                                <option value="Cold">Cold</option>
+                                <option value="Closed">Closed</option>
+                                <option value="Lost">Lost</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Requirement -->
+            <div class="crm-card mb-3">
+                <div class="crm-card-header"><h5><i class="fas fa-home me-2"></i>Property Requirement</h5></div>
+                <div class="crm-card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="PreferredLocation" class="form-label">Preferred Location</label>
+                            <input asp-for="PreferredLocation" class="form-control" placeholder="e.g. Satellite, Bopal" />
+                        </div>
+                        <div class="col-md-3">
+                            <label asp-for="PropertyType" class="form-label">Property Type</label>
+                            <select asp-for="PropertyType" class="form-select">
+                                <option value="">Any</option>
+                                @foreach (var t in new[]{"Flat","Row House","Villa","Plot","Shop","Office","Bungalow"})
+                                { <option value="@t">@t</option> }
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label asp-for="BHK" class="form-label">BHK</label>
+                            <select asp-for="BHK" class="form-select">
+                                <option value="">Any</option>
+                                @foreach (var b in new[]{"1 BHK","2 BHK","3 BHK","4 BHK","5+ BHK","Studio"})
+                                { <option value="@b">@b</option> }
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label asp-for="BudgetMin" class="form-label">Budget Min (₹)</label>
+                            <input asp-for="BudgetMin" type="number" class="form-control" placeholder="Min budget" />
+                        </div>
+                        <div class="col-md-3">
+                            <label asp-for="BudgetMax" class="form-label">Budget Max (₹)</label>
+                            <input asp-for="BudgetMax" type="number" class="form-control" placeholder="Max budget" />
+                        </div>
+                        <div class="col-md-3">
+                            <label asp-for="AreaRequirement" class="form-label">Area Requirement</label>
+                            <input asp-for="AreaRequirement" class="form-control" placeholder="e.g. 1000-1200 sqft" />
+                        </div>
+                        <div class="col-md-3">
+                            <label asp-for="Furnishing" class="form-label">Furnishing</label>
+                            <select asp-for="Furnishing" class="form-select">
+                                <option value="">Any</option>
+                                <option value="Furnished">Furnished</option>
+                                <option value="Semi-Furnished">Semi-Furnished</option>
+                                <option value="Unfurnished">Unfurnished</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Purpose" class="form-label">Purpose</label>
+                            <input asp-for="Purpose" class="form-control" placeholder="e.g. Self use, Investment, Rental income" />
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="SpecialRequirements" class="form-label">Special Requirements</label>
+                            <textarea asp-for="SpecialRequirements" class="form-control" rows="2" placeholder="Any special needs..."></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <!-- Lead Info -->
+            <div class="crm-card mb-3">
+                <div class="crm-card-header"><h5><i class="fas fa-bullseye me-2"></i>Lead Information</h5></div>
+                <div class="crm-card-body">
+                    <div class="mb-3">
+                        <label asp-for="LeadSource" class="form-label">Lead Source</label>
+                        <select asp-for="LeadSource" class="form-select">
+                            <option value="">Select Source</option>
+                            @foreach (var s in new[]{"Walk-in","Website","Referral","Social Media","Newspaper","Hoarding","Other"})
+                            { <option value="@s">@s</option> }
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="FollowUpDate" class="form-label">Follow-up Date</label>
+                        <input asp-for="FollowUpDate" type="date" class="form-control" />
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Notes" class="form-label">Notes</label>
+                        <textarea asp-for="Notes" class="form-control" rows="3" placeholder="Internal notes..."></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Broker -->
+            <div class="crm-card mb-3">
+                <div class="crm-card-header"><h5><i class="fas fa-handshake me-2"></i>Broker</h5></div>
+                <div class="crm-card-body">
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input asp-for="IsDirectCustomer" class="form-check-input" type="checkbox" />
+                            <label asp-for="IsDirectCustomer" class="form-check-label">Direct Customer (No Broker)</label>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="AssignedBrokerId" class="form-label">Assigned Broker</label>
+                        <select asp-for="AssignedBrokerId" class="form-select">
+                            <option value="">None</option>
+                            @foreach (var b in brokers)
+                            { <option value="@b.BrokerId">@b.Name (@b.BrokerCode)</option> }
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-grid gap-2">
+                <button type="submit" class="btn btn-primary btn-lg">
+                    <i class="fas fa-save me-2"></i>@(isEdit ? "Update Customer" : "Save Customer")
+                </button>
+                <a href="/Customer" class="btn btn-outline-secondary">Cancel</a>
+            </div>
+        </div>
+    </div>
+</form>

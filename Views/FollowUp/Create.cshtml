@@ -1,0 +1,57 @@
+@model JayMatajiGroups.Models.FollowUp
+@{
+    ViewData["Title"] = "Add Follow-up";
+    var customer = ViewBag.Customer as JayMatajiGroups.Models.Customer;
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="crm-card">
+            <div class="crm-card-header">
+                <h5><i class="fas fa-phone-volume me-2"></i>Schedule Follow-up</h5>
+            </div>
+            <div class="crm-card-body">
+                @if (customer != null) {
+                    <div class="alert alert-info mb-3 py-2">
+                        <i class="fas fa-user me-2"></i>Customer: <strong>@customer.FullName</strong> (@customer.Mobile)
+                    </div>
+                }
+                <form method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="CustomerId" />
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Follow-up Date *</label>
+                            <input asp-for="FollowUpDate" type="date" class="form-control"
+                                   value="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Time</label>
+                            <input asp-for="FollowUpTime" type="time" class="form-control" />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Call Notes</label>
+                            <textarea asp-for="CallNotes" class="form-control" rows="4"
+                                      placeholder="What was discussed, customer feedback..."></textarea>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Status" class="form-label">Status</label>
+                            <select asp-for="Status" class="form-select">
+                                <option value="Pending">Pending</option>
+                                <option value="Completed">Completed</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="NextFollowUpDate" class="form-label">Next Follow-up</label>
+                            <input asp-for="NextFollowUpDate" type="date" class="form-control" />
+                        </div>
+                    </div>
+                    <div class="mt-4 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-save me-2"></i>Save</button>
+                        <a href="/Customer/Details/@Model.CustomerId" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

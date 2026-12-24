@@ -1,0 +1,107 @@
+@model List<JayMatajiGroups.Models.FollowUp>
+@{
+    ViewData["Title"] = "Follow-ups";
+    string filter = ViewBag.Filter ?? "Today";
+}
+
+<div class="d-flex gap-2 mb-3">
+    @foreach (var f in new[]{"Today","Upcoming","Missed","Completed","All"})
+    {
+        <a href="/FollowUp?filter=@f" class="btn btn-sm @(filter == f ? "btn-primary" : "btn-outline-secondary")">@f</a>
+    }
+</div>
+
+<div class="crm-card">
+    <div class="crm-card-header">
+        <h5><i class="fas fa-phone-volume me-2"></i>@filter Follow-ups</h5>
+        <span class="badge bg-primary">@Model.Count</span>
+    </div>
+    <div class="table-responsive">
+        <table class="crm-table">
+            <thead>
+                <tr><th>Customer</th><th>Date/Time</th><th>Notes</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var f in Model)
+                {
+                    var isToday = f.FollowUpDate.Date == DateTime.Today;
+                    <tr class="@(isToday ? "table-warning" : "")">
+                        <td>
+                            <div class="fw-semibold">@f.CustomerName</div>
+                            <small class="text-muted">@f.CustomerType • @f.CustomerMobile</small>
+                        </td>
+                        <td class="text-nowrap">
+                            @f.FollowUpDate.ToString("dd MMM yyyy")
+                            @if (f.FollowUpTime.HasValue) { <div class="small text-muted">@f.FollowUpTime.Value.ToString(@"hh\:mm")</div> }
+                        </td>
+                        <td><div style="max-width:280px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">@f.CallNotes</div></td>
+                        <td><span class="status-badge status-@f.Status?.ToLower()">@f.Status</span></td>
+                        <td>
+                            <div class="d-flex gap-1">
+                                @if (!string.IsNullOrEmpty(f.CustomerWhatsApp)) {
+                                    <a href="https://wa.me/91@f.CustomerWhatsApp.Replace(" ", "")" target="_blank" class="btn-whatsapp py-1 px-2 rounded">
+                                        <i class="fab fa-whatsapp"></i>
+                                    </a>
+                                }
+                                @if (f.Status == "Pending") {
+                                    <button class="btn btn-sm btn-success" onclick="completeFollowUp(@f.FollowUpId)">
+                                        <i class="fas fa-check"></i> Done
+                                    </button>
+                                }
+                                <a href="/Customer/Details/@f.CustomerId" class="btn btn-sm btn-outline-primary"><i class="fas fa-user"></i></a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Any()) {
+                    <tr><td colspan="5" class="text-center py-4 text-muted">No @filter.ToLower() follow-ups.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Complete Modal -->
+<div class="modal fade" id="completeModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title">Complete Follow-up</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <input type="hidden" id="followUpIdInput" />
+                <div class="mb-3">
+                    <label class="form-label">Call Notes</label>
+                    <textarea id="callNotesInput" class="form-control" rows="3" placeholder="What was discussed..."></textarea>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Next Follow-up Date</label>
+                    <input type="date" id="nextDateInput" class="form-control" />
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-success" onclick="submitComplete()"><i class="fas fa-check me-1"></i>Mark Complete</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+var completeModal = new bootstrap.Modal(document.getElementById('completeModal'));
+function completeFollowUp(id) {
+    document.getElementById('followUpIdInput').value = id;
+    completeModal.show();
+}
+function submitComplete() {
+    var id = document.getElementById('followUpIdInput').value;
+    var notes = document.getElementById('callNotesInput').value;
+    var nextDate = document.getElementById('nextDateInput').value;
+    $.post('/FollowUp/Complete', {
+        followUpId: id, callNotes: notes, nextFollowUpDate: nextDate
+    }, function() {
+        completeModal.hide();
+        location.reload();
+    });
+}
+</script>
+}

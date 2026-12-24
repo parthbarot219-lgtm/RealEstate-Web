@@ -1,0 +1,236 @@
+@model JayMatajiGroups.Models.Deal
+@{
+    ViewData["Title"] = "Brokerage Distribution – " + Model.DealCode;
+    var customerChain = ViewBag.CustomerChain as List<JayMatajiGroups.Models.CustomerBrokerChain> ?? new();
+    var propertyChain = ViewBag.PropertyChain as List<JayMatajiGroups.Models.PropertyBrokerChain> ?? new();
+    var brokers = ViewBag.Brokers as IEnumerable<JayMatajiGroups.Models.Broker> ?? Enumerable.Empty<JayMatajiGroups.Models.Broker>();
+    var existing = ViewBag.ExistingBrokerages as List<JayMatajiGroups.Models.DealBrokerage> ?? new();
+}
+
+<div class="row g-3">
+    <!-- Deal Summary -->
+    <div class="col-12">
+        <div class="crm-card">
+            <div class="crm-card-body">
+                <div class="row g-3 text-center">
+                    <div class="col-3">
+                        <div class="text-muted small">Deal Amount</div>
+                        <div class="fw-bold fs-5" style="color:var(--primary)">₹@Model.DealAmount.ToString("N0")</div>
+                    </div>
+                    <div class="col-3">
+                        <div class="text-muted small">Brokerage (@Model.BrokeragePercent%)</div>
+                        <div class="fw-bold fs-5 text-warning">₹@Model.TotalBrokerage.ToString("N0")</div>
+                    </div>
+                    <div class="col-3">
+                        <div class="text-muted small">Who Pays</div>
+                        <div class="fw-bold">@Model.WhoPaysBrokerage</div>
+                    </div>
+                    <div class="col-3">
+                        <div class="text-muted small">Company Commission</div>
+                        <div class="fw-bold fs-5 text-success" id="companyCommDisplay">₹0</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Customer Side Chain -->
+    <div class="col-lg-6">
+        <div class="crm-card">
+            <div class="crm-card-header">
+                <h5><i class="fas fa-user me-2 text-primary"></i>Customer-side Brokers</h5>
+                <button class="btn btn-sm btn-outline-primary" onclick="addBrokerRow('customer')"><i class="fas fa-plus"></i></button>
+            </div>
+            <div class="crm-card-body" id="customerBrokers">
+                @if (!customerChain.Any() && !existing.Where(e => e.ChainSide == "Customer").Any())
+                {
+                    <div class="text-muted small mb-2">No pre-defined chain. Add brokers manually:</div>
+                }
+                @foreach (var b in existing.Where(e => e.ChainSide == "Customer"))
+                {
+                    <div class="broker-row mb-2 d-flex gap-2 align-items-center" data-side="customer">
+                        <span class="flex-grow-1 fw-semibold">@b.BrokerName</span>
+                        <input type="hidden" class="broker-id" value="@b.BrokerId" />
+                        <input type="hidden" class="broker-name" value="@b.BrokerName" />
+                        <input type="hidden" class="commission-type" value="@b.CommissionType" />
+                        @{
+                            var custSelPct = b.CommissionType == "Percentage" ? "selected" : "";
+                            var custSelFix = b.CommissionType == "Fixed" ? "selected" : "";
+                        }
+                        <select class="form-select form-select-sm" style="width:120px;" onchange="recalculate()">
+                            @if (b.CommissionType == "Percentage") {
+                                <option value="Percentage" selected>%</option>
+                                <option value="Fixed">Fixed ₹</option>
+                            } else {
+                                <option value="Percentage">%</option>
+                                <option value="Fixed" selected>Fixed ₹</option>
+                            }
+                        </select>
+                        <input type="number" step="0.01" class="form-control form-control-sm comm-value" style="width:90px;" value="@b.CommissionValue" oninput="recalculate()" />
+                        <span class="comm-amount text-success fw-bold" style="min-width:70px;">₹0</span>
+                        <button class="btn btn-sm btn-outline-danger" onclick="$(this).closest('.broker-row').remove(); recalculate();"><i class="fas fa-times"></i></button>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Property Side Chain -->
+    <div class="col-lg-6">
+        <div class="crm-card">
+            <div class="crm-card-header">
+                <h5><i class="fas fa-building me-2 text-success"></i>Property-side Brokers</h5>
+                <button class="btn btn-sm btn-outline-success" onclick="addBrokerRow('property')"><i class="fas fa-plus"></i></button>
+            </div>
+            <div class="crm-card-body" id="propertyBrokers">
+                @foreach (var b in existing.Where(e => e.ChainSide == "Property"))
+                {
+                    <div class="broker-row mb-2 d-flex gap-2 align-items-center" data-side="property">
+                        <span class="flex-grow-1 fw-semibold">@b.BrokerName</span>
+                        <input type="hidden" class="broker-id" value="@b.BrokerId" />
+                        <input type="hidden" class="broker-name" value="@b.BrokerName" />
+                        @{
+                            var propSelPct = b.CommissionType == "Percentage" ? "selected" : "";
+                            var propSelFix = b.CommissionType == "Fixed" ? "selected" : "";
+                        }
+                        <select class="form-select form-select-sm" style="width:120px;" onchange="recalculate()">
+                            @if (b.CommissionType == "Percentage") {
+                                <option value="Percentage" selected>%</option>
+                                <option value="Fixed">Fixed ₹</option>
+                            } else {
+                                <option value="Percentage">%</option>
+                                <option value="Fixed" selected>Fixed ₹</option>
+                            }
+                        </select>
+                        <input type="number" step="0.01" class="form-control form-control-sm comm-value" style="width:90px;" value="@b.CommissionValue" oninput="recalculate()" />
+                        <span class="comm-amount text-success fw-bold" style="min-width:70px;">₹0</span>
+                        <button class="btn btn-sm btn-outline-danger" onclick="$(this).closest('.broker-row').remove(); recalculate();"><i class="fas fa-times"></i></button>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12">
+        <div class="d-flex gap-2">
+            <button class="btn btn-primary btn-lg" onclick="saveBrokerage()"><i class="fas fa-save me-2"></i>Save Brokerage Distribution</button>
+            <a href="/Deal/Details/@Model.DealId" class="btn btn-outline-secondary">View Deal</a>
+        </div>
+    </div>
+</div>
+
+<!-- Add Broker Modal -->
+<div class="modal fade" id="addBrokerModal" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title">Add Broker</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+            <input type="hidden" id="addBrokerSide" />
+            <div class="mb-3">
+                <label class="form-label">Select Broker</label>
+                <select id="brokerSelect" class="form-select">
+                    @foreach (var b in brokers) { <option value="@b.BrokerId" data-name="@b.Name" data-comm="@b.CommissionValue" data-type="@b.CommissionType">@b.Name (@b.BrokerCode)</option> }
+                </select>
+            </div>
+            <div class="row g-2">
+                <div class="col-6">
+                    <label class="form-label">Commission Type</label>
+                    <select id="newCommType" class="form-select"><option value="Percentage">Percentage</option><option value="Fixed">Fixed ₹</option></select>
+                </div>
+                <div class="col-6">
+                    <label class="form-label">Value</label>
+                    <input type="number" id="newCommValue" class="form-control" step="0.01" placeholder="e.g. 0.5 or 15000" />
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button class="btn btn-primary" onclick="confirmAddBroker()">Add</button>
+        </div>
+    </div></div>
+</div>
+
+@section Scripts {
+<script>
+var totalBrokerage = @Model.TotalBrokerage;
+var addBrokerModal = new bootstrap.Modal(document.getElementById('addBrokerModal'));
+
+function addBrokerRow(side) {
+    document.getElementById('addBrokerSide').value = side;
+    var sel = document.getElementById('brokerSelect');
+    var opt = sel.options[sel.selectedIndex];
+    document.getElementById('newCommValue').value = opt.dataset.comm;
+    document.getElementById('newCommType').value = opt.dataset.type;
+    addBrokerModal.show();
+}
+
+function confirmAddBroker() {
+    var side = document.getElementById('addBrokerSide').value;
+    var sel = document.getElementById('brokerSelect');
+    var opt = sel.options[sel.selectedIndex];
+    var commType = document.getElementById('newCommType').value;
+    var commVal = document.getElementById('newCommValue').value;
+    var container = document.getElementById(side + 'Brokers');
+
+    var row = `<div class="broker-row mb-2 d-flex gap-2 align-items-center" data-side="${side}">
+        <span class="flex-grow-1 fw-semibold">${opt.dataset.name}</span>
+        <input type="hidden" class="broker-id" value="${opt.value}" />
+        <input type="hidden" class="broker-name" value="${opt.dataset.name}" />
+        <select class="form-select form-select-sm" style="width:120px;" onchange="recalculate()">
+            <option value="Percentage" ${commType=='Percentage'?'selected':''}>%</option>
+            <option value="Fixed" ${commType=='Fixed'?'selected':''}>Fixed ₹</option>
+        </select>
+        <input type="number" step="0.01" class="form-control form-control-sm comm-value" style="width:90px;" value="${commVal}" oninput="recalculate()" />
+        <span class="comm-amount text-success fw-bold" style="min-width:70px;">₹0</span>
+        <button class="btn btn-sm btn-outline-danger" onclick="$(this).closest('.broker-row').remove(); recalculate();"><i class="fas fa-times"></i></button>
+    </div>`;
+    container.insertAdjacentHTML('beforeend', row);
+    addBrokerModal.hide();
+    recalculate();
+}
+
+function recalculate() {
+    var totalBrokerCut = 0;
+    document.querySelectorAll('.broker-row').forEach(function(row) {
+        var typeEl = row.querySelector('select');
+        var valEl = row.querySelector('.comm-value');
+        var amtEl = row.querySelector('.comm-amount');
+        var val = parseFloat(valEl.value) || 0;
+        var type = typeEl.value;
+        var amount = type === 'Fixed' ? val : (totalBrokerage * val / 100);
+        amtEl.textContent = '₹' + amount.toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        totalBrokerCut += amount;
+    });
+    var companyComm = Math.max(0, totalBrokerage - totalBrokerCut);
+    document.getElementById('companyCommDisplay').textContent = '₹' + companyComm.toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+
+function saveBrokerage() {
+    var brokerages = [];
+    document.querySelectorAll('.broker-row').forEach(function(row) {
+        var typeEl = row.querySelector('select');
+        var valEl = row.querySelector('.comm-value');
+        var val = parseFloat(valEl.value) || 0;
+        var type = typeEl.value;
+        var amount = type === 'Fixed' ? val : (totalBrokerage * val / 100);
+        brokerages.push({
+            brokerId: parseInt(row.querySelector('.broker-id').value),
+            chainSide: row.dataset.side === 'customer' ? 'Customer' : 'Property',
+            commissionType: type,
+            commissionValue: val,
+            commissionAmount: amount
+        });
+    });
+    $.ajax({
+        url: '/Deal/SaveBrokerage/@Model.DealId',
+        type: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify(brokerages),
+        success: function() {
+            window.location.href = '/Deal/Details/@Model.DealId';
+        }
+    });
+}
+
+$(document).ready(recalculate);
+</script>
+}

@@ -1,0 +1,58 @@
+@model JayMatajiGroups.Models.PropertyEnquiry
+@{
+    Layout = "_PublicLayout";
+    ViewData["Title"] = "Property Submitted – Jay Mataji Groups";
+    var uploadErrors = TempData["UploadErrors"]?.ToString();
+}
+<div class="public-form-wrapper">
+    <div class="public-form-card" style="max-width:520px; text-align:center;">
+        <div class="public-form-header justify-content-center">
+            <div>
+                <div class="logo-circle mx-auto mb-2">JM</div>
+                <h2>Submitted!</h2>
+            </div>
+        </div>
+        <div class="public-form-body">
+            <div class="mb-4">
+                <div style="width:80px;height:80px;background:#d4edda;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:36px;color:#28a745;">
+                    <i class="fas fa-check"></i>
+                </div>
+                @if (!string.IsNullOrEmpty(uploadErrors))
+                {
+                    <h4 class="fw-bold">Enquiry Saved, But Some Files Need Attention</h4>
+                    <p class="text-muted">Your property details were received. Some media files were not saved.</p>
+                }
+                else
+                {
+                    <h4 class="fw-bold">Property Submitted Successfully!</h4>
+                    <p class="text-muted">Our team will review your property and get back to you.</p>
+                }
+            </div>
+            @if (Model != null)
+            {
+                <div class="alert alert-info text-start">
+                    <strong>Reference ID:</strong> @Model.EnquiryCode<br/>
+                    <strong>Location:</strong> @Model.Location<br/>
+                    <strong>Submitted by:</strong> @Model.SubmitterName
+                </div>
+            }
+            @if (!string.IsNullOrEmpty(uploadErrors))
+            {
+                <div class="alert alert-warning text-start mt-3">
+                    <strong><i class="fas fa-exclamation-triangle me-1"></i>Some files could not be uploaded:</strong>
+                    <ul class="mb-0 mt-1">
+                        @foreach (var err in uploadErrors.Split('|'))
+                        {
+                            <li class="small">@err</li>
+                        }
+                    </ul>
+                    <div class="small mt-2 text-muted">Your enquiry was saved. You can contact us to send the files directly.</div>
+                </div>
+            }
+            <div class="text-muted small mb-3">
+                <i class="fas fa-check-circle text-success me-1"></i>Pending admin approval before listing
+            </div>
+            <a href="/PropertyEnquiry" class="btn btn-outline-primary w-100">Submit Another Property</a>
+        </div>
+    </div>
+</div>

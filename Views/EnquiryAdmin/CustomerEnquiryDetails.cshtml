@@ -1,0 +1,81 @@
+@model JayMatajiGroups.Models.CustomerEnquiry
+@{
+    ViewData["Title"] = "Enquiry: " + Model.EnquiryCode;
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <nav aria-label="breadcrumb"><ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="/EnquiryAdmin/CustomerEnquiries">Customer Enquiries</a></li>
+        <li class="breadcrumb-item active">@Model.EnquiryCode</li>
+    </ol></nav>
+    <div class="d-flex gap-2">
+        @if (Model.Status != "Converted") {
+            <form method="post" action="/EnquiryAdmin/ConvertToCustomer">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="enquiryId" value="@Model.EnquiryId" />
+                <button type="submit" class="btn btn-success"><i class="fas fa-user-check me-1"></i>Convert to Customer</button>
+            </form>
+        }
+    </div>
+</div>
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="crm-card">
+            <div class="crm-card-header"><h5>Contact Details</h5></div>
+            <div class="crm-card-body">
+                <table class="table table-sm">
+                    <tr><td class="text-muted">ID</td><td><strong>@Model.EnquiryCode</strong></td></tr>
+                    <tr><td class="text-muted">Name</td><td>@Model.FullName</td></tr>
+                    <tr><td class="text-muted">Mobile</td><td>@Model.Mobile</td></tr>
+                    <tr><td class="text-muted">WhatsApp</td><td>@Model.WhatsApp</td></tr>
+                    <tr><td class="text-muted">Email</td><td>@Model.Email</td></tr>
+                    <tr><td class="text-muted">Contact Time</td><td>@Model.PreferredContactTime</td></tr>
+                    <tr><td class="text-muted">Status</td><td><span class="status-badge status-@Model.Status?.ToLower()">@Model.Status</span></td></tr>
+                    <tr><td class="text-muted">Submitted</td><td>@Model.SubmittedAt.ToString("dd MMM yyyy hh:mm tt")</td></tr>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="crm-card">
+            <div class="crm-card-header"><h5>Requirement Details</h5></div>
+            <div class="crm-card-body">
+                <table class="table table-sm">
+                    <tr><td class="text-muted">Purpose</td><td>@Model.Purpose</td></tr>
+                    <tr><td class="text-muted">Type</td><td>@Model.PropertyType</td></tr>
+                    <tr><td class="text-muted">Location</td><td>@Model.PreferredLocation</td></tr>
+                    <tr><td class="text-muted">BHK</td><td>@Model.BHK</td></tr>
+                    <tr><td class="text-muted">Budget</td><td>₹@((Model.BudgetFrom/100000)?.ToString("N1"))L – ₹@((Model.BudgetTo/100000)?.ToString("N1"))L</td></tr>
+                    <tr><td class="text-muted">Area</td><td>@Model.AreaRequired</td></tr>
+                    <tr><td class="text-muted">Furnishing</td><td>@Model.Furnishing</td></tr>
+                    <tr><td class="text-muted">Facing</td><td>@Model.Facing</td></tr>
+                </table>
+                @if (!string.IsNullOrEmpty(Model.AdditionalRequirements)) {
+                    <div class="mt-2"><strong>Additional:</strong> @Model.AdditionalRequirements</div>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-12">
+        <div class="crm-card">
+            <div class="crm-card-header"><h5>Admin Actions</h5></div>
+            <div class="crm-card-body">
+                <form method="post" action="/EnquiryAdmin/UpdateCustomerEnquiryStatus" class="row g-2 align-items-end">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.EnquiryId" />
+                    <div class="col-md-3">
+                        <label class="form-label">Update Status</label>
+                        <select name="status" class="form-select">
+                            @foreach (var s in new[]{"New","Reviewed","Approved","Rejected"})
+                            { <option value="@s" selected="@(Model.Status == s ? "selected" : null)">@s</option> }
+                        </select>
+                    </div>
+                    <div class="col-md-7">
+                        <label class="form-label">Admin Notes</label>
+                        <input type="text" name="notes" class="form-control" value="@Model.AdminNotes" />
+                    </div>
+                    <div class="col-md-2"><button type="submit" class="btn btn-primary w-100">Update</button></div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

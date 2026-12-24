@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="../JayMatajiGroups.Tests/JayMatajiGroups.Tests.csproj" />
+  <Project Path="JayMatajiGroups.csproj" />
+</Solution>

@@ -1,0 +1,171 @@
+@model JayMatajiGroups.Models.DashboardStats
+@{
+    ViewData["Title"] = "Dashboard";
+    var activity = ViewBag.Activity as List<JayMatajiGroups.Models.ActivityLog> ?? new();
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-4 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-icon blue"><i class="fas fa-users"></i></div>
+            <div class="stat-info">
+                <div class="stat-value">@Model.TotalCustomers</div>
+                <div class="stat-label">Total Customers</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-icon orange"><i class="fas fa-list-check"></i></div>
+            <div class="stat-info">
+                <div class="stat-value">@Model.ActiveRequirements</div>
+                <div class="stat-label">Active Requirements</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-icon green"><i class="fas fa-building"></i></div>
+            <div class="stat-info">
+                <div class="stat-value">@Model.AvailableProperties</div>
+                <div class="stat-label">Available Properties</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-icon purple"><i class="fas fa-magic"></i></div>
+            <div class="stat-info">
+                <div class="stat-value">@Model.RecentMatches</div>
+                <div class="stat-label">Recent Matches</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-icon red"><i class="fas fa-bolt"></i></div>
+            <div class="stat-info">
+                <div class="stat-value">@Model.NewLeads</div>
+                <div class="stat-label">New Leads (7d)</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-icon teal"><i class="fas fa-phone-volume"></i></div>
+            <div class="stat-info">
+                <div class="stat-value">@Model.TodaysFollowUps</div>
+                <div class="stat-label">Today's Follow-ups</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-icon indigo"><i class="fas fa-file-contract"></i></div>
+            <div class="stat-info">
+                <div class="stat-value">@Model.ClosedDeals</div>
+                <div class="stat-label">Closed Deals</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-icon gold"><i class="fas fa-rupee-sign"></i></div>
+            <div class="stat-info">
+                <div class="stat-value">₹@((Model.CompanyEarnings / 100000).ToString("N1"))L</div>
+                <div class="stat-label">Company Earnings</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <!-- Quick Actions -->
+    <div class="col-lg-4">
+        <div class="crm-card mb-3">
+            <div class="crm-card-header">
+                <h5><i class="fas fa-bolt me-2 text-warning"></i>Quick Actions</h5>
+            </div>
+            <div class="crm-card-body">
+                <div class="d-grid gap-2">
+                    <a href="/Customer/Create" class="btn btn-primary"><i class="fas fa-user-plus me-2"></i>Add Customer</a>
+                    <a href="/Property/Create" class="btn btn-outline-primary"><i class="fas fa-plus me-2"></i>Add Property</a>
+                    <a href="/Matching" class="btn btn-outline-success"><i class="fas fa-magic me-2"></i>Run Matching</a>
+                    <a href="/FollowUp" class="btn btn-outline-warning"><i class="fas fa-phone me-2"></i>Today's Follow-ups (@Model.TodaysFollowUps)</a>
+                    <a href="/EnquiryAdmin/CustomerEnquiries?status=New" class="btn btn-outline-info"><i class="fas fa-inbox me-2"></i>New Enquiries</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Total Brokerage -->
+        <div class="crm-card">
+            <div class="crm-card-header">
+                <h5><i class="fas fa-chart-pie me-2 text-success"></i>Brokerage Summary</h5>
+            </div>
+            <div class="crm-card-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-muted">Total Brokerage</span>
+                    <span class="fw-bold text-success">₹@Model.TotalBrokerage.ToString("N0")</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="text-muted">Company Earnings</span>
+                    <span class="fw-bold" style="color: var(--primary);">₹@Model.CompanyEarnings.ToString("N0")</span>
+                </div>
+                <hr />
+                <a href="/Report/CompanyEarnings" class="btn btn-sm btn-outline-primary w-100">
+                    <i class="fas fa-chart-bar me-1"></i>View Full Report
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Activity -->
+    <div class="col-lg-8">
+        <div class="crm-card">
+            <div class="crm-card-header">
+                <h5><i class="fas fa-clock me-2 text-info"></i>Recent Activity</h5>
+                <span class="badge bg-secondary">Last 15</span>
+            </div>
+            <div class="crm-card-body" style="max-height: 420px; overflow-y: auto;">
+                @if (!activity.Any())
+                {
+                    <div class="text-center text-muted py-4">
+                        <i class="fas fa-history fa-2x mb-2"></i><br/>No recent activity
+                    </div>
+                }
+                @foreach (var log in activity)
+                {
+                    <div class="activity-item">
+                        <div class="activity-dot"></div>
+                        <div>
+                            <div class="activity-text">
+                                <span class="badge bg-light text-dark border me-1">@log.ActivityType</span>
+                                @log.Description
+                            </div>
+                            <div class="activity-time"><i class="fas fa-clock me-1"></i>@log.CreatedAt.ToString("dd MMM yyyy, hh:mm tt")</div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Public Form Links -->
+<div class="row g-3 mt-1">
+    <div class="col-12">
+        <div class="alert alert-info d-flex align-items-center gap-3 no-print">
+            <i class="fas fa-info-circle fa-lg"></i>
+            <div>
+                <strong>Public Forms:</strong>
+                Share these links with customers and property owners.
+                <a href="/CustomerEnquiry" target="_blank" class="ms-3 btn btn-sm btn-info text-white">
+                    <i class="fas fa-external-link-alt me-1"></i>Customer Enquiry Form
+                </a>
+                <a href="/PropertyEnquiry" target="_blank" class="ms-2 btn btn-sm btn-secondary">
+                    <i class="fas fa-external-link-alt me-1"></i>Property Submission Form
+                </a>
+            </div>
+        </div>
+    </div>
+</div>

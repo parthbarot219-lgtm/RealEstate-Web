@@ -1,0 +1,73 @@
+@model JayMatajiGroups.Models.CustomerRequirement
+@{
+    ViewData["Title"] = "Add Requirement";
+    var customer = ViewBag.Customer as JayMatajiGroups.Models.Customer;
+}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="crm-card">
+            <div class="crm-card-header"><h5><i class="fas fa-list-check me-2"></i>Add Requirement for @customer?.FullName</h5></div>
+            <div class="crm-card-body">
+                <form method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="CustomerId" />
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Location *</label>
+                            <input asp-for="Location" class="form-control" placeholder="e.g. Satellite" required />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Property Type</label>
+                            <select asp-for="PropertyType" class="form-select">
+                                <option value="">Any</option>
+                                @foreach (var t in new[]{"Flat","Row House","Villa","Bungalow","Plot","Shop","Office"})
+                                { <option value="@t">@t</option> }
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">BHK</label>
+                            <select asp-for="BHK" class="form-select">
+                                <option value="">Any</option>
+                                @foreach (var b in new[]{"1 BHK","2 BHK","3 BHK","4 BHK","5+ BHK","Studio"})
+                                { <option value="@b">@b</option> }
+                            </select>
+                        </div>
+                        <div class="col-md-3"><label class="form-label">Budget Min (₹)</label><input asp-for="BudgetMin" type="number" class="form-control" /></div>
+                        <div class="col-md-3"><label class="form-label">Budget Max (₹)</label><input asp-for="BudgetMax" type="number" class="form-control" /></div>
+                        <div class="col-md-3"><label class="form-label">Area Min (sqft)</label><input asp-for="AreaMin" type="number" class="form-control" /></div>
+                        <div class="col-md-3"><label class="form-label">Area Max (sqft)</label><input asp-for="AreaMax" type="number" class="form-control" /></div>
+                        <div class="col-md-4">
+                            <label class="form-label">Facing</label>
+                            <select asp-for="Facing" class="form-select">
+                                <option value="">Any</option>
+                                @foreach (var f in new[]{"East","West","North","South","North-East","North-West","South-East","South-West"})
+                                { <option value="@f">@f</option> }
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Floor Preference</label>
+                            <input asp-for="FloorPreference" class="form-control" placeholder="e.g. 2nd-5th" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Furnishing</label>
+                            <select asp-for="Furnishing" class="form-select">
+                                <option value="">Any</option>
+                                <option value="Furnished">Furnished</option>
+                                <option value="Semi-Furnished">Semi-Furnished</option>
+                                <option value="Unfurnished">Unfurnished</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Other Requirements</label>
+                            <textarea asp-for="OtherRequirements" class="form-control" rows="2"></textarea>
+                        </div>
+                    </div>
+                    <div class="mt-4 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-save me-2"></i>Save</button>
+                        <a href="/Requirement/ByCustomer/@Model.CustomerId" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,70 @@
+@model List<dynamic>
+@{
+    ViewData["Title"] = "Company Earnings";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <nav aria-label="breadcrumb"><ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="/Report">Reports</a></li>
+        <li class="breadcrumb-item active">Company Earnings</li>
+    </ol></nav>
+    <a href="/Report/ExportExcel?reportType=earnings" class="btn btn-success btn-sm"><i class="fas fa-file-excel me-1"></i>Export Excel</a>
+</div>
+
+<form method="get" class="crm-card mb-3">
+    <div class="crm-card-body py-3">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label">From Date</label>
+                <input type="date" name="dateFrom" class="form-control" value="@ViewBag.DateFrom?.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">To Date</label>
+                <input type="date" name="dateTo" class="form-control" value="@ViewBag.DateTo?.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100"><i class="fas fa-filter me-1"></i>Filter</button>
+            </div>
+        </div>
+    </div>
+</form>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="stat-icon gold"><i class="fas fa-rupee-sign"></i></div>
+            <div class="stat-info">
+                <div class="stat-value">₹@ViewBag.TotalEarnings?.ToString("N0")</div>
+                <div class="stat-label">Total Company Earnings</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="crm-card">
+    <div class="crm-card-header"><h5><i class="fas fa-rupee-sign me-2"></i>Closed Deals – Company Commission</h5></div>
+    <div class="table-responsive">
+        <table class="crm-table">
+            <thead>
+                <tr><th>Deal Code</th><th>Date</th><th>Customer</th><th>Property</th><th>Deal Amount</th><th>Brokerage</th><th>Company Comm.</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Model)
+                {
+                    <tr>
+                        <td><span class="badge bg-light text-dark border">@row.DealCode</span></td>
+                        <td>@(((DateTime)row.DealDate).ToString("dd MMM yyyy"))</td>
+                        <td>@row.CustomerName</td>
+                        <td>@row.PropertyLocation (@row.BHK @row.PropertyType)</td>
+                        <td class="fw-bold">₹@(((decimal)row.DealAmount).ToString("N0"))</td>
+                        <td>₹@(((decimal)row.TotalBrokerage).ToString("N0"))</td>
+                        <td class="fw-bold text-success">₹@(((decimal)row.CompanyCommission).ToString("N0"))</td>
+                    </tr>
+                }
+                @if (!Model.Any()) {
+                    <tr><td colspan="7" class="text-center py-4 text-muted">No closed deals in selected period.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

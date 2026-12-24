@@ -1,0 +1,33 @@
+@model List<dynamic>
+@{
+    ViewData["Title"] = "Match History";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <nav aria-label="breadcrumb"><ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="/Matching">Matching</a></li>
+        <li class="breadcrumb-item active">History</li>
+    </ol></nav>
+</div>
+<div class="crm-card">
+    <div class="crm-card-header"><h5><i class="fas fa-history me-2"></i>All Match Records</h5></div>
+    <div class="table-responsive">
+        <table class="crm-table">
+            <thead><tr><th>Customer</th><th>Requirement</th><th>Property</th><th>Match %</th><th>WhatsApp Sent</th><th>Date</th></tr></thead>
+            <tbody>
+                @foreach (var row in Model) {
+                    var pct = (int)row.MatchPercent;
+                    var cls = pct >= 80 ? "success" : pct >= 50 ? "warning" : "danger";
+                    <tr>
+                        <td>@row.CustomerName</td>
+                        <td>@row.Location @row.ReqBHK @row.ReqType</td>
+                        <td>@row.PropertyCode – @row.PropLocation</td>
+                        <td><span class="badge bg-@cls">@pct%</span></td>
+                        <td>@(row.IsSharedViaWhatsApp == true ? "✅" : "–")</td>
+                        <td><small>@(((DateTime)row.CreatedAt).ToString("dd MMM yyyy"))</small></td>
+                    </tr>
+                }
+                @if (!Model.Any()) { <tr><td colspan="6" class="text-center py-4 text-muted">No match history.</td></tr> }
+            </tbody>
+        </table>
+    </div>
+</div>

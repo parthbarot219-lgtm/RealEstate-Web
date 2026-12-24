@@ -1,0 +1,142 @@
+@model List<JayMatajiGroups.Models.CustomerRequirement>
+@{
+    ViewData["Title"] = "All Requirements";
+}
+
+<!-- Search / Filter bar -->
+<div class="crm-card mb-3">
+    <div class="crm-card-body py-3">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label">Search</label>
+                <input type="text" name="search" class="form-control"
+                       placeholder="Customer name or location…" value="@ViewBag.Search" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Property Type</label>
+                <select name="propertyType" class="form-select">
+                    <option value="">All Types</option>
+                    @foreach (var t in new[] { "Flat","Row House","Villa","Bungalow","Plot","Shop","Office" })
+                    {
+                        <option value="@t" selected="@(ViewBag.PropertyType == t ? "selected" : null)">@t</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Status</label>
+                <select name="status" class="form-select">
+                    <option value="">All Status</option>
+                    @foreach (var s in new[] { "Active", "Fulfilled", "Cancelled" })
+                    {
+                        <option value="@s" selected="@(ViewBag.Status == s ? "selected" : null)">@s</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2 align-items-end">
+                <button type="submit" class="btn btn-primary flex-grow-1">
+                    <i class="fas fa-search me-1"></i>Filter
+                </button>
+                <a href="/Requirement" class="btn btn-outline-secondary">
+                    <i class="fas fa-times"></i>
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="text-muted small">
+        Showing <strong>@Model.Count</strong> requirement(s)
+    </div>
+    <a href="/Customer" class="btn btn-outline-primary btn-sm">
+        <i class="fas fa-users me-1"></i>Go to Customers
+    </a>
+</div>
+
+<div class="crm-card">
+    <div class="crm-card-header">
+        <h5><i class="fas fa-list-check me-2"></i>Customer Requirements</h5>
+        <span class="badge bg-primary">@Model.Count</span>
+    </div>
+    <div class="table-responsive">
+        <table class="crm-table">
+            <thead>
+                <tr>
+                    <th>Customer</th>
+                    <th>Location</th>
+                    <th>Type</th>
+                    <th>BHK</th>
+                    <th>Budget</th>
+                    <th>Area (sqft)</th>
+                    <th>Furnishing</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model)
+                {
+                    <tr>
+                        <td>
+                            <a href="/Customer/Details/@r.CustomerId" class="fw-semibold text-decoration-none">
+                                @r.CustomerName
+                            </a>
+                        </td>
+                        <td>@r.Location</td>
+                        <td>@r.PropertyType</td>
+                        <td>@r.BHK</td>
+                        <td class="text-nowrap">
+                            @if (r.BudgetMin.HasValue || r.BudgetMax.HasValue)
+                            {
+                                <span>₹@((r.BudgetMin / 100000)?.ToString("N1"))L</span>
+                                <span class="text-muted">–</span>
+                                <span>₹@((r.BudgetMax / 100000)?.ToString("N1"))L</span>
+                            }
+                        </td>
+                        <td>
+                            @if (r.AreaMin.HasValue || r.AreaMax.HasValue)
+                            {
+                                @($"{r.AreaMin} – {r.AreaMax}")
+                            }
+                        </td>
+                        <td>@r.Furnishing</td>
+                        <td>
+                            <span class="status-badge status-@r.Status?.ToLower()">@r.Status</span>
+                        </td>
+                        <td>
+                            <div class="d-flex gap-1">
+                                <a href="/Matching/Match/@r.RequirementId"
+                                   class="btn btn-sm btn-primary" title="Find matching properties">
+                                    <i class="fas fa-magic me-1"></i>Match
+                                </a>
+                                <a href="/Requirement/Edit/@r.RequirementId"
+                                   class="btn btn-sm btn-outline-secondary" title="Edit">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <form method="post"
+                                      action="/Requirement/Delete/@r.RequirementId?customerId=@r.CustomerId"
+                                      onsubmit="return confirm('Delete this requirement?');"
+                                      style="display:inline;">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="9" class="text-center py-5 text-muted">
+                            <i class="fas fa-list-check fa-2x mb-2 d-block"></i>
+                            No requirements found.
+                            <a href="/Customer">Add via a Customer record.</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

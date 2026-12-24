@@ -1,0 +1,65 @@
+@model List<JayMatajiGroups.Models.CustomerEnquiry>
+@{
+    ViewData["Title"] = "Customer Enquiries";
+    string status = ViewBag.Status ?? "";
+}
+
+<div class="d-flex gap-2 mb-3">
+    @foreach (var s in new[]{"","New","Reviewed","Approved","Rejected","Converted"})
+    {
+        <a href="/EnquiryAdmin/CustomerEnquiries?status=@s" class="btn btn-sm @(status == s ? "btn-primary" : "btn-outline-secondary")">
+            @(s == "" ? "All" : s)
+        </a>
+    }
+</div>
+
+<div class="crm-card">
+    <div class="crm-card-header">
+        <h5><i class="fas fa-user-plus me-2"></i>Customer Enquiries</h5>
+        <span class="badge bg-primary">@Model.Count</span>
+    </div>
+    <div class="table-responsive">
+        <table class="crm-table">
+            <thead>
+                <tr><th>ID</th><th>Name</th><th>Mobile</th><th>Purpose</th><th>Location</th><th>Budget</th><th>Submitted</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var e in Model)
+                {
+                    <tr>
+                        <td><span class="badge bg-light text-dark border">@e.EnquiryCode</span></td>
+                        <td><div class="fw-semibold">@e.FullName</div><small class="text-muted">@e.Email</small></td>
+                        <td>
+                            @e.Mobile
+                            @if (!string.IsNullOrEmpty(e.WhatsApp)) {
+                                <a href="https://wa.me/91@e.WhatsApp.Replace(" ", "")" target="_blank" class="btn-whatsapp py-1 px-2 rounded ms-1" style="font-size:11px;"><i class="fab fa-whatsapp"></i></a>
+                            }
+                        </td>
+                        <td>@e.Purpose</td>
+                        <td>@e.PreferredLocation</td>
+                        <td><small>₹@((e.BudgetFrom/100000)?.ToString("N1"))L–₹@((e.BudgetTo/100000)?.ToString("N1"))L</small></td>
+                        <td><small>@e.SubmittedAt.ToString("dd MMM yy")</small></td>
+                        <td><span class="status-badge status-@e.Status?.ToLower()">@e.Status</span></td>
+                        <td>
+                            <div class="d-flex gap-1">
+                                <a href="/EnquiryAdmin/CustomerEnquiryDetails/@e.EnquiryId" class="btn btn-sm btn-outline-primary"><i class="fas fa-eye"></i></a>
+                                @if (e.Status != "Converted") {
+                                    <form method="post" action="/EnquiryAdmin/ConvertToCustomer">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="enquiryId" value="@e.EnquiryId" />
+                                        <button type="submit" class="btn btn-sm btn-success" title="Convert to Customer">
+                                            <i class="fas fa-user-check"></i>
+                                        </button>
+                                    </form>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Any()) {
+                    <tr><td colspan="9" class="text-center py-4 text-muted">No enquiries found.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

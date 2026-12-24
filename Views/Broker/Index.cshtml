@@ -1,0 +1,43 @@
+@model IEnumerable<JayMatajiGroups.Models.Broker>
+@{
+    ViewData["Title"] = "Brokers";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <form method="get" class="d-flex gap-2">
+        <input type="text" name="search" class="form-control form-control-sm" placeholder="Search..." value="@ViewBag.Search" style="width:200px;" />
+        <button type="submit" class="btn btn-sm btn-primary"><i class="fas fa-search"></i></button>
+        <a href="/Broker" class="btn btn-sm btn-outline-secondary"><i class="fas fa-times"></i></a>
+    </form>
+    <a href="/Broker/Create" class="btn btn-primary btn-sm"><i class="fas fa-plus me-1"></i>Add Broker</a>
+</div>
+<div class="crm-card">
+    <div class="table-responsive">
+        <table class="crm-table">
+            <thead><tr><th>Code</th><th>Name</th><th>Agency</th><th>Mobile</th><th>Area</th><th>Commission</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var b in Model)
+                {
+                    <tr>
+                        <td><span class="badge bg-light text-dark border">@b.BrokerCode</span></td>
+                        <td><div class="fw-semibold">@b.Name</div><small class="text-muted">@b.BrokerType</small></td>
+                        <td>@b.AgencyName</td>
+                        <td>
+                            @b.Mobile
+                            @if (!string.IsNullOrEmpty(b.WhatsApp)) {
+                                <a href="https://wa.me/91@b.WhatsApp.Replace(" ", "")" target="_blank" class="btn-whatsapp py-1 px-2 rounded ms-1" style="font-size:11px;"><i class="fab fa-whatsapp"></i></a>
+                            }
+                        </td>
+                        <td>@b.AreaCovered</td>
+                        <td>@b.CommissionValue @(b.CommissionType == "Percentage" ? "%" : "₹")</td>
+                        <td><span class="status-badge @(b.Status == "Active" ? "status-active" : "status-cold")">@b.Status</span></td>
+                        <td>
+                            <a href="/Broker/Details/@b.BrokerId" class="btn btn-sm btn-outline-primary"><i class="fas fa-eye"></i></a>
+                            <a href="/Broker/Edit/@b.BrokerId" class="btn btn-sm btn-outline-secondary"><i class="fas fa-edit"></i></a>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Any()) { <tr><td colspan="8" class="text-center py-4 text-muted">No brokers found.</td></tr> }
+            </tbody>
+        </table>
+    </div>
+</div>

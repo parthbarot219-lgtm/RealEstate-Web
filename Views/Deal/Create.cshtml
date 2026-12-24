@@ -1,0 +1,86 @@
+@model JayMatajiGroups.Models.Deal
+@{
+    ViewData["Title"] = "New Deal";
+    var customers = ViewBag.Customers as IEnumerable<JayMatajiGroups.Models.Customer> ?? Enumerable.Empty<JayMatajiGroups.Models.Customer>();
+    var properties = ViewBag.Properties as IEnumerable<JayMatajiGroups.Models.Property> ?? Enumerable.Empty<JayMatajiGroups.Models.Property>();
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="crm-card">
+            <div class="crm-card-header"><h5><i class="fas fa-file-contract me-2"></i>Create New Deal</h5></div>
+            <div class="crm-card-body">
+                <form method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Customer *</label>
+                            <select asp-for="CustomerId" class="form-select" required>
+                                <option value="">Select Customer</option>
+                                @foreach (var c in customers) { <option value="@c.CustomerId" selected="@(Model.CustomerId == c.CustomerId ? "selected" : null)">@c.FullName (@c.CustomerCode)</option> }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Property *</label>
+                            <select asp-for="PropertyId" class="form-select" required>
+                                <option value="">Select Property</option>
+                                @foreach (var p in properties) { <option value="@p.PropertyId" selected="@(Model.PropertyId == p.PropertyId ? "selected" : null)">@p.PropertyCode – @p.Location @p.BHK</option> }
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Deal Amount (₹) *</label>
+                            <input asp-for="DealAmount" type="number" class="form-control" id="dealAmount" oninput="calcBrokerage()" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Brokerage %</label>
+                            <input asp-for="BrokeragePercent" type="number" step="0.1" class="form-control" id="brokerPct" value="2" oninput="calcBrokerage()" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Total Brokerage (₹)</label>
+                            <input id="totalBrokerageDisplay" class="form-control bg-light" readonly />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Who Pays Brokerage?</label>
+                            <select asp-for="WhoPaysBrokerage" class="form-select">
+                                <option value="Buyer">Buyer</option>
+                                <option value="Seller">Seller</option>
+                                <option value="Both">Both (50/50)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="DealDate" class="form-label">Deal Date</label>
+                            <input asp-for="DealDate" type="date" class="form-control" />
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="DealStatus" class="form-label">Status</label>
+                            <select asp-for="DealStatus" class="form-select">
+                                <option value="Negotiation">Negotiation</option>
+                                <option value="Closed" selected="selected">Closed</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Notes" class="form-label">Notes</label>
+                            <textarea asp-for="Notes" class="form-control" rows="2"></textarea>
+                        </div>
+                    </div>
+                    <div class="mt-4 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-arrow-right me-2"></i>Next: Setup Brokerage</button>
+                        <a href="/Deal" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+function calcBrokerage() {
+    var amt = parseFloat(document.getElementById('dealAmount').value) || 0;
+    var pct = parseFloat(document.getElementById('brokerPct').value) || 0;
+    var total = (amt * pct / 100).toFixed(2);
+    document.getElementById('totalBrokerageDisplay').value = '₹' + parseFloat(total).toLocaleString('en-IN');
+}
+calcBrokerage();
+</script>
+}

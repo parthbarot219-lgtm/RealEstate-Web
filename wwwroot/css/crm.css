@@ -1,0 +1,315 @@
+/* ============================================================
+   JAY MATAJI GROUPS CRM - Premium UI Styles
+   ============================================================ */
+
+:root {
+    --primary: #1a3c5e;
+    --primary-light: #2a5490;
+    --accent: #e8a020;
+    --accent-dark: #c8880a;
+    --success: #28a745;
+    --warning: #ffc107;
+    --danger: #dc3545;
+    --info: #17a2b8;
+    --whatsapp: #25D366;
+    --whatsapp-dark: #128C7E;
+    --sidebar-width: 260px;
+    --topbar-height: 60px;
+    --bg-light: #f4f6f9;
+    --card-shadow: 0 2px 10px rgba(0,0,0,0.08);
+    --border-radius: 10px;
+}
+
+* { box-sizing: border-box; }
+body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg-light); color: #333; margin: 0; }
+
+/* ============================================================
+   SIDEBAR
+   ============================================================ */
+.sidebar {
+    position: fixed; top: 0; left: 0; height: 100vh;
+    width: var(--sidebar-width); background: var(--primary);
+    z-index: 1000; overflow-y: auto; transition: transform 0.3s;
+    display: flex; flex-direction: column;
+}
+
+.sidebar-brand {
+    padding: 18px 20px; background: rgba(0,0,0,0.2);
+    display: flex; align-items: center; gap: 12px;
+    text-decoration: none;
+}
+.sidebar-brand .brand-logo {
+    width: 42px; height: 42px; background: var(--accent);
+    border-radius: 10px; display: flex; align-items: center;
+    justify-content: center; font-size: 20px; font-weight: 900; color: white;
+    flex-shrink: 0;
+}
+.sidebar-brand .brand-text { color: white; }
+.sidebar-brand .brand-text h6 { margin: 0; font-size: 14px; font-weight: 700; }
+.sidebar-brand .brand-text small { font-size: 10px; opacity: 0.7; letter-spacing: 1px; text-transform: uppercase; }
+
+.sidebar-nav { flex: 1; padding: 10px 0; }
+.nav-section { padding: 16px 20px 6px; font-size: 10px; font-weight: 700;
+    color: rgba(255,255,255,0.4); text-transform: uppercase; letter-spacing: 1.5px; }
+
+.nav-link {
+    display: flex; align-items: center; gap: 12px;
+    padding: 11px 20px; color: rgba(255,255,255,0.8);
+    text-decoration: none; transition: all 0.2s;
+    font-size: 14px; border-left: 3px solid transparent;
+}
+.nav-link:hover { background: rgba(255,255,255,0.1); color: white; }
+.nav-link.active { background: rgba(255,255,255,0.15); color: white; border-left-color: var(--accent); }
+.nav-link i { width: 18px; text-align: center; font-size: 15px; }
+.nav-link .badge-nav { margin-left: auto; background: var(--accent); color: white;
+    border-radius: 10px; padding: 2px 7px; font-size: 10px; }
+
+/* ============================================================
+   MAIN CONTENT
+   ============================================================ */
+.main-wrapper { margin-left: var(--sidebar-width); min-height: 100vh; }
+
+.topbar {
+    background: white; height: var(--topbar-height);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 24px; box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+    position: sticky; top: 0; z-index: 100;
+}
+.topbar .page-title { font-size: 18px; font-weight: 700; color: var(--primary); }
+.topbar .topbar-right { display: flex; align-items: center; gap: 16px; }
+.topbar .admin-info { font-size: 13px; color: #666; }
+.topbar .admin-info strong { color: var(--primary); }
+
+.content { padding: 24px; }
+
+/* ============================================================
+   DASHBOARD STAT CARDS
+   ============================================================ */
+.stat-card {
+    background: white; border-radius: var(--border-radius);
+    padding: 20px; box-shadow: var(--card-shadow);
+    display: flex; align-items: center; gap: 16px;
+    transition: transform 0.2s;
+}
+.stat-card:hover { transform: translateY(-2px); }
+.stat-icon {
+    width: 54px; height: 54px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; flex-shrink: 0;
+}
+.stat-icon.blue { background: #e8f0fe; color: #1a73e8; }
+.stat-icon.green { background: #e8f5e9; color: #34a853; }
+.stat-icon.orange { background: #fff3e0; color: #fb8c00; }
+.stat-icon.red { background: #fce4ec; color: #e91e63; }
+.stat-icon.purple { background: #f3e5f5; color: #9c27b0; }
+.stat-icon.teal { background: #e0f2f1; color: #00897b; }
+.stat-icon.indigo { background: #e8eaf6; color: #3949ab; }
+.stat-icon.amber { background: #fffde7; color: #f9a825; }
+.stat-icon.gold { background: #fff8e1; color: var(--accent); }
+
+.stat-info .stat-value { font-size: 24px; font-weight: 800; color: var(--primary); line-height: 1; }
+.stat-info .stat-label { font-size: 12px; color: #888; margin-top: 4px; }
+
+/* ============================================================
+   CARDS
+   ============================================================ */
+.crm-card {
+    background: white; border-radius: var(--border-radius);
+    box-shadow: var(--card-shadow); overflow: hidden;
+}
+.crm-card-header {
+    padding: 16px 20px; border-bottom: 1px solid #f0f0f0;
+    display: flex; align-items: center; justify-content: space-between;
+}
+.crm-card-header h5 { margin: 0; font-size: 15px; font-weight: 700; color: var(--primary); }
+.crm-card-body { padding: 20px; }
+
+/* Property Card */
+.property-card {
+    background: white; border-radius: var(--border-radius);
+    box-shadow: var(--card-shadow); overflow: hidden; transition: transform 0.2s;
+}
+.property-card:hover { transform: translateY(-3px); box-shadow: 0 6px 20px rgba(0,0,0,0.12); }
+.property-card-img { position: relative; height: 180px; overflow: hidden; background: #f0f0f0; }
+.property-card-img img { width: 100%; height: 100%; object-fit: cover; }
+.property-card-img .no-photo { display: flex; align-items: center; justify-content: center;
+    height: 100%; color: #ccc; font-size: 40px; }
+.availability-badge {
+    position: absolute; top: 10px; right: 10px;
+    padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700;
+}
+.availability-badge.available { background: #d4edda; color: #155724; }
+.availability-badge.hold { background: #fff3cd; color: #856404; }
+.availability-badge.sold { background: #f8d7da; color: #721c24; }
+.availability-badge.rented { background: #d1ecf1; color: #0c5460; }
+
+.property-code-badge { position: absolute; top: 10px; left: 10px;
+    background: rgba(0,0,0,0.6); color: white;
+    padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 700; }
+
+.property-card-body { padding: 14px; }
+.property-price { font-size: 20px; font-weight: 800; color: var(--primary); }
+.property-price small { font-size: 11px; color: #888; font-weight: 400; }
+.property-meta { display: flex; gap: 10px; margin: 8px 0; flex-wrap: wrap; }
+.property-meta-item { display: flex; align-items: center; gap: 4px; font-size: 12px; color: #666; }
+.property-location { font-size: 13px; color: #555; display: flex; align-items: center; gap: 4px; }
+.property-card-footer { padding: 10px 14px; border-top: 1px solid #f5f5f5;
+    display: flex; gap: 8px; }
+
+/* ============================================================
+   WHATSAPP BUTTON
+   ============================================================ */
+.btn-whatsapp {
+    background: var(--whatsapp); color: white; border: none;
+    padding: 8px 16px; border-radius: 6px; display: inline-flex;
+    align-items: center; gap: 7px; font-size: 13px; font-weight: 600;
+    cursor: pointer; text-decoration: none; transition: background 0.2s;
+}
+.btn-whatsapp:hover { background: var(--whatsapp-dark); color: white; }
+.btn-whatsapp i { font-size: 16px; }
+
+/* ============================================================
+   MATCH PERCENT BADGE
+   ============================================================ */
+.match-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 60px; height: 60px; border-radius: 50%;
+    font-size: 15px; font-weight: 800; border: 3px solid;
+}
+.match-badge.high { color: #28a745; border-color: #28a745; background: #f0fff4; }
+.match-badge.medium { color: #fd7e14; border-color: #fd7e14; background: #fff8f0; }
+.match-badge.low { color: #dc3545; border-color: #dc3545; background: #fff5f5; }
+
+.match-progress { height: 8px; border-radius: 4px; }
+
+/* ============================================================
+   STATUS BADGES
+   ============================================================ */
+.status-badge {
+    display: inline-block; padding: 3px 10px; border-radius: 20px;
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+}
+.status-active { background: #d4edda; color: #155724; }
+.status-hot { background: #f8d7da; color: #721c24; }
+.status-cold { background: #d1ecf1; color: #0c5460; }
+.status-closed { background: #d4edda; color: #155724; }
+.status-new { background: #cce5ff; color: #004085; }
+.status-pending { background: #fff3cd; color: #856404; }
+.status-completed { background: #d4edda; color: #155724; }
+.status-paid { background: #d4edda; color: #155724; }
+.status-partial { background: #fff3cd; color: #856404; }
+
+/* ============================================================
+   TABLES
+   ============================================================ */
+.crm-table { width: 100%; border-collapse: collapse; }
+.crm-table th {
+    background: #f8f9fa; padding: 12px 14px; font-size: 12px;
+    font-weight: 700; color: #555; text-transform: uppercase;
+    letter-spacing: 0.5px; border-bottom: 2px solid #e9ecef; white-space: nowrap;
+}
+.crm-table td { padding: 12px 14px; border-bottom: 1px solid #f0f0f0; font-size: 13px; }
+.crm-table tr:hover td { background: #f8f9fb; }
+.crm-table tr:last-child td { border-bottom: none; }
+
+/* ============================================================
+   FORMS
+   ============================================================ */
+.form-section { background: #f8f9fa; border-radius: 8px; padding: 20px; margin-bottom: 20px; }
+.form-section-title { font-size: 13px; font-weight: 700; color: var(--primary);
+    text-transform: uppercase; letter-spacing: 1px; margin-bottom: 16px;
+    display: flex; align-items: center; gap: 8px; }
+
+.form-label { font-size: 13px; font-weight: 600; color: #555; margin-bottom: 5px; }
+.form-control, .form-select {
+    border: 1.5px solid #e0e0e0; border-radius: 7px; padding: 9px 12px;
+    font-size: 13px; transition: border-color 0.2s;
+}
+.form-control:focus, .form-select:focus {
+    border-color: var(--primary-light); box-shadow: 0 0 0 3px rgba(26,60,94,0.08);
+}
+
+/* ============================================================
+   BUTTONS
+   ============================================================ */
+.btn-primary { background: var(--primary); border-color: var(--primary); }
+.btn-primary:hover { background: var(--primary-light); border-color: var(--primary-light); }
+.btn-accent { background: var(--accent); border-color: var(--accent); color: white; }
+.btn-accent:hover { background: var(--accent-dark); border-color: var(--accent-dark); color: white; }
+
+/* ============================================================
+   BROKERAGE CHAIN
+   ============================================================ */
+.broker-chain {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 0;
+}
+.broker-node {
+    background: white; border: 2px solid var(--primary);
+    border-radius: 8px; padding: 8px 14px; font-size: 12px; font-weight: 700;
+    color: var(--primary); white-space: nowrap;
+}
+.broker-node.company { background: var(--primary); color: white; }
+.broker-arrow { color: var(--primary); font-size: 18px; padding: 0 6px; }
+
+/* ============================================================
+   ACTIVITY LOG
+   ============================================================ */
+.activity-item {
+    display: flex; gap: 12px; padding: 10px 0;
+    border-bottom: 1px solid #f5f5f5;
+}
+.activity-item:last-child { border-bottom: none; }
+.activity-dot { width: 10px; height: 10px; border-radius: 50%;
+    background: var(--accent); flex-shrink: 0; margin-top: 5px; }
+.activity-text { font-size: 13px; color: #444; }
+.activity-time { font-size: 11px; color: #aaa; margin-top: 3px; }
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 991px) {
+    .sidebar { transform: translateX(-100%); }
+    .sidebar.open { transform: translateX(0); }
+    .main-wrapper { margin-left: 0; }
+    .topbar { padding: 0 16px; }
+    .content { padding: 16px; }
+}
+
+@media (max-width: 576px) {
+    .stat-card { padding: 14px; gap: 12px; }
+    .stat-icon { width: 44px; height: 44px; font-size: 18px; }
+    .stat-info .stat-value { font-size: 20px; }
+}
+
+/* ============================================================
+   PUBLIC FORMS
+   ============================================================ */
+.public-form-wrapper {
+    min-height: 100vh; background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 50%, #1a4a7a 100%);
+    display: flex; align-items: center; justify-content: center; padding: 30px 15px;
+}
+.public-form-card {
+    background: white; border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    max-width: 760px; width: 100%; overflow: hidden;
+}
+.public-form-header {
+    background: var(--primary); padding: 28px 32px; color: white;
+    display: flex; align-items: center; gap: 16px;
+}
+.public-form-header .logo-circle {
+    width: 52px; height: 52px; background: var(--accent);
+    border-radius: 12px; display: flex; align-items: center; justify-content: center;
+    font-size: 22px; font-weight: 900; flex-shrink: 0;
+}
+.public-form-header h2 { margin: 0; font-size: 20px; font-weight: 800; }
+.public-form-header p { margin: 0; font-size: 13px; opacity: 0.8; }
+.public-form-body { padding: 32px; }
+
+/* ============================================================
+   PRINT STYLES
+   ============================================================ */
+@media print {
+    .sidebar, .topbar, .btn, .no-print { display: none !important; }
+    .main-wrapper { margin-left: 0; }
+    .content { padding: 0; }
+}

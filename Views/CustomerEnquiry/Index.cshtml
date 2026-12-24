@@ -1,0 +1,207 @@
+@model JayMatajiGroups.Models.CustomerEnquiry
+@{
+    Layout = "_PublicLayout";
+    ViewData["Title"] = "Property Enquiry – Jay Mataji Groups";
+}
+
+@section Styles {
+<style>
+/* ---- Language selector ---- */
+.lang-bar { background:#1a3c5e; padding:14px 20px; border-radius:12px 12px 0 0; display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+.lang-bar label { color:rgba(255,255,255,.8); font-size:13px; font-weight:600; margin:0; }
+.lang-btn { border:2px solid rgba(255,255,255,.35); background:transparent; color:#fff; padding:6px 18px; border-radius:20px; font-size:13px; font-weight:600; cursor:pointer; transition:.2s; }
+.lang-btn:hover, .lang-btn.active { background:#e8a020; border-color:#e8a020; color:#fff; }
+/* ---- Privacy notice ---- */
+.privacy-notice { background:linear-gradient(135deg,#f0f9ff,#e8f5e9); border:1.5px solid #bbdefb; border-radius:12px; padding:20px 24px; margin-bottom:24px; }
+.privacy-notice .pn-title { font-size:15px; font-weight:800; color:#1a3c5e; margin-bottom:10px; }
+.privacy-notice .pn-body { font-size:13px; color:#333; white-space:pre-line; line-height:1.7; }
+.privacy-notice .pn-footer { margin-top:10px; font-size:14px; font-weight:700; color:#1a3c5e; }
+/* ---- Form section heading ---- */
+.form-sec-heading { font-size:15px; font-weight:700; color:var(--primary,#1a3c5e); margin-bottom:16px; padding-bottom:8px; border-bottom:2px solid #e8a020; display:flex; align-items:center; gap:8px; }
+</style>
+}
+
+<div class="public-form-wrapper">
+  <div class="public-form-card" style="max-width:820px;">
+
+    <!-- Language Bar (above header) -->
+    <div class="lang-bar">
+      <label data-i18n="langLabel">Select Language</label>
+      <button type="button" class="lang-btn active" onclick="switchLang('en',this)">🇬🇧 English</button>
+      <button type="button" class="lang-btn" onclick="switchLang('gu',this)">🇮🇳 ગુજરાતી</button>
+      <button type="button" class="lang-btn" onclick="switchLang('hi',this)">🇮🇳 हिंदी</button>
+    </div>
+
+    <!-- Header -->
+    <div class="public-form-header">
+      <div class="logo-circle">JM</div>
+      <div>
+        <h2>Jay Mataji Groups</h2>
+        <p>Find Your Dream Property</p>
+      </div>
+    </div>
+
+    <div class="public-form-body">
+
+      <!-- Privacy Notice -->
+      <div class="privacy-notice mb-4">
+        <div class="pn-title" id="privacyTitle">🔒 IMPORTANT NOTICE – PLEASE READ BEFORE FILLING THE FORM</div>
+        <div class="pn-body" id="privacyBody">Dear Customer,
+
+Please feel free to fill out this form without any fear or hesitation.
+
+✅ This is ONLY a Property Inquiry Form for our real estate business.
+✅ This form is NOT related to hacking, fraud, or any suspicious activity.
+✅ We do NOT ask for any bank details, ATM details, UPI PIN, passwords, OTPs, or payment information.
+✅ No payment is required to fill out this form.
+✅ The information you provide is only for property-related inquiries and communication.
+
+🔐 YOUR PRIVACY IS OUR PRIORITY!
+All information submitted will be treated as confidential and used only for the stated property inquiry purpose.</div>
+        <div class="pn-footer" id="privacyFooter">Fill out the form freely. Your trust matters to us! 🏡❤️</div>
+      </div>
+
+      <!-- Form -->
+      <form method="post" asp-action="Index" asp-controller="CustomerEnquiry">
+        @Html.AntiForgeryToken()
+
+        <!-- Section: Personal Info -->
+        <div class="form-sec-heading">
+          <span data-i18n="secPersonal">📋 Personal Information</span>
+        </div>
+        <div class="row g-3 mb-4">
+          <div class="col-md-6">
+            <label class="form-label" data-i18n="fullName">Full Name *</label>
+            <input asp-for="FullName" class="form-control" data-i18n-ph="fullNamePh" placeholder="Your full name" required />
+          </div>
+          <div class="col-md-3">
+            <label class="form-label" data-i18n="mobile">Mobile *</label>
+            <input asp-for="Mobile" class="form-control" data-i18n-ph="mobilePh" placeholder="10-digit mobile" required maxlength="10" />
+          </div>
+          <div class="col-md-3">
+            <label class="form-label" data-i18n="whatsapp">WhatsApp</label>
+            <input asp-for="WhatsApp" class="form-control" data-i18n-ph="whatsappPh" placeholder="WhatsApp number" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" data-i18n="email">Email</label>
+            <input asp-for="Email" type="email" class="form-control" data-i18n-ph="emailPh" placeholder="email@example.com" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" data-i18n="contactTime">Preferred Contact Time</label>
+            <select asp-for="PreferredContactTime" class="form-select">
+              <option value="" data-i18n="ctAny">Any time</option>
+              <option value="Morning (9AM-12PM)" data-i18n="ctMorning">Morning (9AM–12PM)</option>
+              <option value="Afternoon (12PM-4PM)" data-i18n="ctAfternoon">Afternoon (12PM–4PM)</option>
+              <option value="Evening (4PM-8PM)" data-i18n="ctEvening">Evening (4PM–8PM)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Section: Property Requirement -->
+        <div class="form-sec-heading">
+          <span data-i18n="secRequirement">🏠 Property Requirement</span>
+        </div>
+        <div class="row g-3 mb-4">
+          <div class="col-md-4">
+            <label class="form-label" data-i18n="lookingFor">Looking For</label>
+            <select asp-for="Purpose" class="form-select">
+              <option value="Buy"        data-i18n="purposeBuy">Buy</option>
+              <option value="Rent"       data-i18n="purposeRent">Rent</option>
+              <option value="Investment" data-i18n="purposeInvestment">Investment</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" data-i18n="propertyType">Property Type</label>
+            <select asp-for="PropertyType" class="form-select">
+              <option value="" data-i18n="ptAny">Any</option>
+              @foreach (var t in new[]{"Flat","Row House","Villa","Bungalow","Plot","Shop","Office"})
+              { <option value="@t">@t</option> }
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" data-i18n="bhk">BHK</label>
+            <select asp-for="BHK" class="form-select">
+              <option value="" data-i18n="bhkAny">Any</option>
+              @foreach (var b in new[]{"1 BHK","2 BHK","3 BHK","4 BHK","5+ BHK","Studio"})
+              { <option value="@b">@b</option> }
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" data-i18n="location">Preferred Location</label>
+            <input asp-for="PreferredLocation" class="form-control" data-i18n-ph="locationPh" placeholder="e.g. Satellite, Bopal, Prahlad Nagar" />
+          </div>
+          <div class="col-md-3">
+            <label class="form-label" data-i18n="budgetFrom">Budget From (₹)</label>
+            <input asp-for="BudgetFrom" type="number" class="form-control" data-i18n-ph="budgetFromPh" placeholder="Min budget" />
+          </div>
+          <div class="col-md-3">
+            <label class="form-label" data-i18n="budgetTo">Budget To (₹)</label>
+            <input asp-for="BudgetTo" type="number" class="form-control" data-i18n-ph="budgetToPh" placeholder="Max budget" />
+          </div>
+          <div class="col-md-3">
+            <label class="form-label" data-i18n="areaRequired">Area Required</label>
+            <input asp-for="AreaRequired" class="form-control" data-i18n-ph="areaRequiredPh" placeholder="e.g. 1000 sqft" />
+          </div>
+          <div class="col-md-3">
+            <label class="form-label" data-i18n="furnishing">Furnishing</label>
+            <select asp-for="Furnishing" class="form-select">
+              <option value=""            data-i18n="furnAny">Any</option>
+              <option value="Furnished"   data-i18n="furnished">Furnished</option>
+              <option value="Semi-Furnished" data-i18n="semiFurnished">Semi-Furnished</option>
+              <option value="Unfurnished" data-i18n="unfurnished">Unfurnished</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label" data-i18n="facing">Facing</label>
+            <select asp-for="Facing" class="form-select">
+              <option value="" data-i18n="facingAny">Any</option>
+              @foreach (var f in new[]{"East","West","North","South","North-East","North-West","South-East","South-West"})
+              { <option value="@f">@f</option> }
+            </select>
+          </div>
+          <div class="col-12">
+            <label class="form-label" data-i18n="additionalReq">Additional Requirements</label>
+            <textarea asp-for="AdditionalRequirements" class="form-control" rows="3"
+                      data-i18n-ph="additionalReqPh"
+                      placeholder="Any specific requirements, floor preference, amenities needed, etc."></textarea>
+          </div>
+        </div>
+
+        <button type="submit" id="submitBtn" class="btn btn-lg w-100 btn-primary py-3" style="background:var(--primary);">
+          <i class="fas fa-paper-plane me-2"></i><span data-i18n="submit">Submit My Enquiry</span>
+        </button>
+        <div class="text-center mt-3 text-muted small">
+          <i class="fas fa-lock me-1"></i><span data-i18n="privacySafe">Your information is safe with us. We will contact you within 24 hours.</span>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script src="~/js/form-i18n.js"></script>
+<script>
+function switchLang(lang, btn) {
+  document.querySelectorAll('.lang-btn').forEach(function(b) { b.classList.remove('active'); });
+  btn.classList.add('active');
+
+  // Update select option text
+  var t = window.JMI18n[lang];
+  if (!t) return;
+
+  // Apply all data-i18n text nodes and placeholders
+  window.JMApplyLang(lang);
+
+  // Also update <option> tags that have data-i18n
+  document.querySelectorAll('option[data-i18n]').forEach(function(el) {
+    var key = el.getAttribute('data-i18n');
+    if (t[key]) el.textContent = t[key];
+  });
+}
+
+// Restore saved language
+(function() {
+  var saved = localStorage.getItem('jm_lang') || 'en';
+  var btn = document.querySelector('.lang-btn[onclick*="\'' + saved + '\'"]');
+  if (btn) switchLang(saved, btn);
+})();
+</script>

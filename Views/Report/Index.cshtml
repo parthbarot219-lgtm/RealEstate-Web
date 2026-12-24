@@ -1,0 +1,45 @@
+@{
+    ViewData["Title"] = "Reports";
+}
+
+<div class="row g-3">
+    @foreach (var report in new[] {
+        new { Title = "Customer Requirements", Icon = "fas fa-list-check", Url = "/Report/CustomerRequirements", Color = "blue", Desc = "Location & budget-wise requirements" },
+        new { Title = "Available Properties", Icon = "fas fa-building", Url = "/Report/AvailableProperties", Color = "green", Desc = "All properties by availability" },
+        new { Title = "Broker-wise Deals", Icon = "fas fa-handshake", Url = "/Report/BrokerDeals", Color = "purple", Desc = "Deals and commission per broker" },
+        new { Title = "Pending Brokerage", Icon = "fas fa-clock", Url = "/Report/PendingBrokerage", Color = "orange", Desc = "Unpaid broker commissions" },
+        new { Title = "Company Earnings", Icon = "fas fa-rupee-sign", Url = "/Report/CompanyEarnings", Color = "gold", Desc = "Total company commission earned" },
+        new { Title = "Lead Conversion", Icon = "fas fa-chart-line", Url = "/Report/LeadConversion", Color = "teal", Desc = "Lead source and conversion rates" },
+    })
+    {
+        <div class="col-md-4">
+            <a href="@report.Url" class="text-decoration-none">
+                <div class="stat-card" style="cursor:pointer; hover:transform;">
+                    <div class="stat-icon @report.Color"><i class="@report.Icon"></i></div>
+                    <div class="stat-info">
+                        <div class="stat-value" style="font-size:17px;">@report.Title</div>
+                        <div class="stat-label">@report.Desc</div>
+                    </div>
+                </div>
+            </a>
+        </div>
+    }
+</div>
+
+<div class="row g-3 mt-2">
+    <div class="col-12">
+        <div class="crm-card">
+            <div class="crm-card-header"><h5><i class="fas fa-download me-2"></i>Export Reports</h5></div>
+            <div class="crm-card-body">
+                <div class="d-flex gap-3 flex-wrap">
+                    <a href="/Report/ExportExcel?reportType=earnings" class="btn btn-success">
+                        <i class="fas fa-file-excel me-2"></i>Export Earnings (Excel)
+                    </a>
+                    <a href="/Report/ExportExcel?reportType=pending" class="btn btn-warning">
+                        <i class="fas fa-file-excel me-2"></i>Export Pending Brokerage (Excel)
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

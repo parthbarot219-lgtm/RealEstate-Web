@@ -1,0 +1,313 @@
+@model JayMatajiGroups.Models.Property
+@{
+    var isEdit = Model.PropertyId > 0;
+    ViewData["Title"] = isEdit ? "Edit Property" : "Add Property";
+    var brokers = ViewBag.Brokers as IEnumerable<JayMatajiGroups.Models.Broker>
+                  ?? Enumerable.Empty<JayMatajiGroups.Models.Broker>();
+    // Determine which sections to show on initial render (server-side for edit)
+    var purpose = Model.PropertyPurpose ?? "For Sale";
+    var showSale   = purpose == "For Sale"       || purpose == "For Sale & Rent";
+    var showRental = purpose == "For Rent"        || purpose == "For Sale & Rent";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-0">
+            <li class="breadcrumb-item"><a href="/Property">Properties</a></li>
+            <li class="breadcrumb-item active">@ViewData["Title"]</li>
+        </ol>
+    </nav>
+</div>
+
+<form method="post" enctype="multipart/form-data"
+      asp-action="@(isEdit ? "Edit" : "Create")" id="propertyForm">
+    @Html.AntiForgeryToken()
+    @if (isEdit) { <input type="hidden" asp-for="PropertyId" /> }
+
+    <div class="row g-3">
+
+        <!-- ======================================================
+             LEFT COLUMN – main details
+             ====================================================== -->
+        <div class="col-lg-8">
+
+            <!-- Owner -->
+            <div class="crm-card mb-3">
+                <div class="crm-card-header">
+                    <h5><i class="fas fa-user me-2"></i>Owner Information</h5>
+                </div>
+                <div class="crm-card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Owner Name *</label>
+                            <input asp-for="OwnerName" class="form-control" required placeholder="Full name" />
+                            <span asp-validation-for="OwnerName" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Mobile *</label>
+                            <input asp-for="OwnerMobile" class="form-control" required placeholder="10-digit" maxlength="10" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">WhatsApp</label>
+                            <input asp-for="OwnerWhatsApp" class="form-control" placeholder="WhatsApp no." />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Email</label>
+                            <input asp-for="OwnerEmail" type="email" class="form-control" />
+                        </div>
+                        <div class="col-md-6 d-flex align-items-end">
+                            <div class="form-check">
+                                <input asp-for="IsDirectOwner" class="form-check-input" type="checkbox" />
+                                <label asp-for="IsDirectOwner" class="form-check-label fw-semibold">
+                                    Direct Owner (no broker)
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Property basics + purpose selector -->
+            <div class="crm-card mb-3">
+                <div class="crm-card-header">
+                    <h5><i class="fas fa-building me-2"></i>Property Details</h5>
+                </div>
+                <div class="crm-card-body">
+                    <div class="row g-3">
+
+                        <!-- PURPOSE – mandatory -->
+                        <div class="col-12">
+                            <label class="form-label fw-bold">
+                                Property Availability / Purpose *
+                            </label>
+                            <div class="d-flex gap-3 flex-wrap" id="purposeRadioGroup">
+                                @foreach (var opt in new[]
+                                {
+                                    ("For Sale",        "fas fa-tag",         "btn-outline-primary",  "For Sale – selling price applies"),
+                                    ("For Rent",        "fas fa-key",         "btn-outline-success",  "For Rent – monthly rent applies"),
+                                    ("For Sale & Rent", "fas fa-exchange-alt","btn-outline-warning",  "Both sale price and rent apply")
+                                })
+                                {
+                                    var isSelected = purpose == opt.Item1;
+                                    <label class="purpose-option @(isSelected ? "selected" : "")"
+                                           style="cursor:pointer; display:flex; align-items:center; gap:10px;
+                                                  border:2px solid #dee2e6; border-radius:10px; padding:12px 18px;
+                                                  @(isSelected ? "border-color:var(--primary);background:#f0f4ff;" : "")">
+                                        <input type="radio" asp-for="PropertyPurpose"
+                                               value="@opt.Item1"
+                                               class="purpose-radio"
+                                               style="display:none;" />
+                                        <i class="@opt.Item2 fa-lg" style="color:var(--primary)"></i>
+                                        <div>
+                                            <div class="fw-bold small">@opt.Item1</div>
+                                            <div class="text-muted" style="font-size:11px;">@opt.Item4</div>
+                                        </div>
+                                    </label>
+                                }
+                            </div>
+                            <span asp-validation-for="PropertyPurpose" class="text-danger small"></span>
+                        </div>
+
+                        <!-- SALE fields -->
+                        <div class="col-md-4 purpose-sale" style="display:@(showSale ? "block" : "none")">
+                            <label class="form-label">
+                                <i class="fas fa-rupee-sign text-primary me-1"></i>Selling Price (₹)
+                                <span class="text-danger purpose-sale-required">*</span>
+                            </label>
+                            <input asp-for="ExpectedPrice" type="number" step="1"
+                                   class="form-control" placeholder="e.g. 6500000"
+                                   id="expectedPriceInput" />
+                            <div class="text-muted small mt-1" id="salePriceDisplay"></div>
+                        </div>
+
+                        <!-- RENTAL fields -->
+                        <div class="col-md-4 purpose-rental" style="display:@(showRental ? "block" : "none")">
+                            <label class="form-label">
+                                <i class="fas fa-key text-success me-1"></i>Monthly Rent (₹)
+                                <span class="text-danger purpose-rental-required">*</span>
+                            </label>
+                            <input asp-for="ExpectedRent" type="number" step="1"
+                                   class="form-control" placeholder="e.g. 25000"
+                                   id="expectedRentInput" />
+                        </div>
+
+                        <div class="col-md-4 purpose-rental" style="display:@(showRental ? "block" : "none")">
+                            <label class="form-label">
+                                <i class="fas fa-shield-alt text-success me-1"></i>Security Deposit (₹)
+                            </label>
+                            <input asp-for="SecurityDeposit" type="number" step="1"
+                                   class="form-control" placeholder="e.g. 100000" />
+                        </div>
+
+                        <div class="col-md-4 purpose-rental" style="display:@(showRental ? "block" : "none")">
+                            <label class="form-label">
+                                <i class="fas fa-calendar-alt text-success me-1"></i>Lease Duration
+                            </label>
+                            <select asp-for="LeaseDuration" class="form-select">
+                                <option value="">Select…</option>
+                                @foreach (var d in new[] { "11 Months","1 Year","2 Years","3 Years","Long Term" })
+                                { <option value="@d">@d</option> }
+                            </select>
+                        </div>
+
+                        <!-- Common fields -->
+                        <div class="col-md-6">
+                            <label class="form-label">Location *</label>
+                            <input asp-for="Location" class="form-control" required
+                                   placeholder="e.g. Satellite, Ahmedabad" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Full Address</label>
+                            <input asp-for="Address" class="form-control"
+                                   placeholder="Society, Street, Pincode" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Property Title</label>
+                            <input asp-for="PropertyTitle" class="form-control"
+                                   placeholder="Property name or headline" />
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Property Type *</label>
+                            <select asp-for="PropertyType" class="form-select" required>
+                                @foreach (var t in new[]
+                                { "Flat","Row House","Villa","Bungalow","Plot","Shop","Office","Warehouse" })
+                                { <option value="@t">@t</option> }
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">BHK</label>
+                            <select asp-for="BHK" class="form-select">
+                                <option value="">N/A</option>
+                                @foreach (var b in new[]
+                                { "1 BHK","2 BHK","3 BHK","4 BHK","5+ BHK","Studio" })
+                                { <option value="@b">@b</option> }
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="Availability" class="form-label">Listing Status</label>
+                            <select asp-for="Availability" class="form-select">
+                                <option value="Available">Available</option>
+                                <option value="Hold">Hold</option>
+                                <option value="Sold">Sold</option>
+                                <option value="Rented">Rented</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label">Carpet Area (sqft)</label>
+                            <input asp-for="CarpetArea" type="number" class="form-control" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Built-up Area (sqft)</label>
+                            <input asp-for="BuiltUpArea" type="number" class="form-control" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Facing</label>
+                            <select asp-for="Facing" class="form-select">
+                                <option value="">N/A</option>
+                                @foreach (var f in new[]
+                                { "East","West","North","South","North-East","North-West","South-East","South-West" })
+                                { <option value="@f">@f</option> }
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Floor</label>
+                            <select asp-for="Floor" class="form-select">
+                                <option value="">N/A</option>
+                                @foreach (var f in new[]
+                                { "Ground","1st","2nd","3rd","4th","5th","6th+","Top Floor" })
+                                { <option value="@f">@f</option> }
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Total Floors</label>
+                            <input asp-for="TotalFloors" type="number" class="form-control" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Furnishing</label>
+                            <select asp-for="Furnishing" class="form-select">
+                                <option value="Unfurnished">Unfurnished</option>
+                                <option value="Semi-Furnished">Semi-Furnished</option>
+                                <option value="Furnished">Furnished</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Parking</label>
+                            <select asp-for="ParkingType" class="form-select">
+                                <option value="">None</option>
+                                <option value="Open">Open</option>
+                                <option value="Covered">Covered</option>
+                                <option value="Stilt">Stilt</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Age (years)</label>
+                            <input asp-for="AgeOfProperty" type="number" class="form-control" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Video Link</label>
+                            <input asp-for="VideoLink" class="form-control"
+                                   placeholder="YouTube / Google Drive URL" />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Description</label>
+                            <textarea asp-for="Description" class="form-control" rows="3"
+                                      placeholder="Highlight key features, nearby landmarks…"></textarea>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Photos and Videos</label>
+                            <input type="file" name="photos" class="form-control"
+                                   multiple accept=".jpg,.jpeg,.png,.webp,.mp4,.mov,.webm" />
+                            <small class="text-muted">
+                                First image becomes primary. JPG, JPEG, PNG, WEBP, MP4, MOV and WEBM; max 10 MB per file.
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ======================================================
+             RIGHT COLUMN – broker + submit
+             ====================================================== -->
+        <div class="col-lg-4">
+
+            <!-- Purpose summary card -->
+            <div class="crm-card mb-3" id="purposeSummaryCard">
+                <div class="crm-card-header">
+                    <h5><i class="fas fa-info-circle me-2 text-primary"></i>Pricing Summary</h5>
+                </div>
+                <div class="crm-card-body" id="pricingSummary">
+                    <div class="text-muted small">Select a purpose to see pricing details.</div>
+                </div>
+            </div>
+
+            <div class="crm-card mb-3">
+                <div class="crm-card-header">
+                    <h5><i class="fas fa-handshake me-2"></i>Broker</h5>
+                </div>
+                <div class="crm-card-body">
+                    <label asp-for="AssignedBrokerId" class="form-label">Assigned Broker</label>
+                    <select asp-for="AssignedBrokerId" class="form-select">
+                        <option value="">None</option>
+                        @foreach (var b in brokers)
+                        { <option value="@b.BrokerId">@b.Name (@b.BrokerCode)</option> }
+                    </select>
+                </div>
+            </div>
+
+            <div class="d-grid gap-2">
+                <button type="submit" class="btn btn-primary btn-lg">
+                    <i class="fas fa-save me-2"></i>@(isEdit ? "Update Property" : "Save Property")
+                </button>
+                <a href="/Property" class="btn btn-outline-secondary">Cancel</a>
+            </div>
+        </div>
+
+    </div><!-- /row -->
+</form>
+
+@section Scripts {
+<script src="~/js/property-form.js"></script>
+}

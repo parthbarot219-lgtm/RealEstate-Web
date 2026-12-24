@@ -1,0 +1,75 @@
+@model List<JayMatajiGroups.Models.PropertyEnquiry>
+@{
+    ViewData["Title"] = "Property Enquiries";
+    string status = ViewBag.Status ?? "";
+}
+
+<div class="d-flex gap-2 mb-3">
+    @foreach (var s in new[]{"","New","Reviewed","Approved","Rejected","Converted"})
+    {
+        <a href="/EnquiryAdmin/PropertyEnquiries?status=@s" class="btn btn-sm @(status == s ? "btn-primary" : "btn-outline-secondary")">
+            @(s == "" ? "All" : s)
+        </a>
+    }
+</div>
+
+<div class="crm-card">
+    <div class="crm-card-header">
+        <h5><i class="fas fa-home me-2"></i>Property Enquiries</h5>
+        <span class="badge bg-primary">@Model.Count</span>
+    </div>
+    <div class="table-responsive">
+        <table class="crm-table">
+            <thead>
+                <tr><th>ID</th><th>Submitter</th><th>Mobile</th><th>Type</th><th>Location</th><th>Price</th><th>Media</th><th>Submitted</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var e in Model)
+                {
+                    <tr>
+                        <td><span class="badge bg-light text-dark border">@e.EnquiryCode</span></td>
+                        <td>
+                            <div class="fw-semibold">@e.SubmitterName</div>
+                            <small class="badge bg-secondary">@e.SubmitterType</small>
+                        </td>
+                        <td>
+                            @e.Mobile
+                            @if (!string.IsNullOrEmpty(e.WhatsApp)) {
+                                <a href="https://wa.me/91@e.WhatsApp.Replace(" ", "")" target="_blank" class="btn-whatsapp py-1 px-2 rounded ms-1" style="font-size:11px;"><i class="fab fa-whatsapp"></i></a>
+                            }
+                        </td>
+                        <td>@e.PropertyType @e.BHK</td>
+                        <td>@e.Location</td>
+                        <td>
+                            @if (e.ExpectedPrice.HasValue || e.ExpectedRent.HasValue) {
+                                <small class="fw-bold" style="color:var(--primary)">@e.PriceDisplay</small>
+                            } else {
+                                <small class="text-muted">Not provided</small>
+                            }
+                        </td>
+                        <td><span class="badge bg-secondary">@e.PhotoCount photos</span></td>
+                        <td><small>@e.SubmittedAt.ToString("dd MMM yy")</small></td>
+                        <td><span class="status-badge status-@e.Status?.ToLower()">@e.Status</span></td>
+                        <td>
+                            <div class="d-flex gap-1">
+                                <a href="/EnquiryAdmin/PropertyEnquiryDetails/@e.EnquiryId" class="btn btn-sm btn-outline-primary"><i class="fas fa-eye"></i></a>
+                                @if (e.Status != "Converted") {
+                                    <form method="post" action="/EnquiryAdmin/ConvertToProperty">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="enquiryId" value="@e.EnquiryId" />
+                                        <button type="submit" class="btn btn-sm btn-success" title="Approve & Add to Inventory">
+                                            <i class="fas fa-check"></i>
+                                        </button>
+                                    </form>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Any()) {
+                    <tr><td colspan="10" class="text-center py-4 text-muted">No enquiries found.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

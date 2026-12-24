@@ -1,0 +1,193 @@
+@model JayMatajiGroups.Models.Deal
+@{
+    ViewData["Title"] = "Deal: " + Model.DealCode;
+    var brokerages = ViewBag.Brokerages as List<JayMatajiGroups.Models.DealBrokerage> ?? new();
+    var payments = ViewBag.Payments as List<JayMatajiGroups.Models.BrokerPayment> ?? new();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <nav aria-label="breadcrumb"><ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="/Deal">Deals</a></li>
+        <li class="breadcrumb-item active">@Model.DealCode</li>
+    </ol></nav>
+    <a href="/Deal/Brokerage/@Model.DealId" class="btn btn-outline-secondary btn-sm"><i class="fas fa-edit me-1"></i>Edit Brokerage</a>
+</div>
+
+<div class="row g-3">
+    <!-- Deal Summary -->
+    <div class="col-lg-4">
+        <div class="crm-card mb-3">
+            <div class="crm-card-header"><h5><i class="fas fa-file-contract me-2"></i>Deal Summary</h5></div>
+            <div class="crm-card-body">
+                <table class="table table-sm mb-0">
+                    <tr><td class="text-muted">Deal Code</td><td><strong>@Model.DealCode</strong></td></tr>
+                    <tr><td class="text-muted">Date</td><td>@Model.DealDate.ToString("dd MMM yyyy")</td></tr>
+                    <tr><td class="text-muted">Customer</td><td>@Model.CustomerName</td></tr>
+                    <tr><td class="text-muted">Property</td><td>@Model.PropertyCode – @Model.PropertyLocation</td></tr>
+                    <tr><td class="text-muted">BHK</td><td>@Model.BHK</td></tr>
+                    <tr><td class="text-muted">Status</td><td><span class="status-badge status-@Model.DealStatus?.ToLower()">@Model.DealStatus</span></td></tr>
+                </table>
+            </div>
+        </div>
+        <div class="crm-card">
+            <div class="crm-card-header"><h5><i class="fas fa-rupee-sign me-2"></i>Financial Summary</h5></div>
+            <div class="crm-card-body">
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">Deal Amount</span>
+                    <span class="fw-bold fs-5" style="color:var(--primary)">₹@Model.DealAmount.ToString("N0")</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">Total Brokerage (@Model.BrokeragePercent%)</span>
+                    <span class="fw-bold text-warning">₹@Model.TotalBrokerage.ToString("N0")</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">Who Pays</span>
+                    <span>@Model.WhoPaysBrokerage</span>
+                </div>
+                @if (Model.BuyerBrokerageAmt > 0) {
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted small">Buyer pays</span>
+                        <span class="small">₹@Model.BuyerBrokerageAmt.ToString("N0")</span>
+                    </div>
+                }
+                @if (Model.SellerBrokerageAmt > 0) {
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted small">Seller pays</span>
+                        <span class="small">₹@Model.SellerBrokerageAmt.ToString("N0")</span>
+                    </div>
+                }
+                <hr />
+                <div class="d-flex justify-content-between">
+                    <span class="fw-bold">Company Commission</span>
+                    <span class="fw-bold text-success fs-5">₹@Model.CompanyCommission.ToString("N0")</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Broker Distribution -->
+    <div class="col-lg-8">
+        <div class="crm-card mb-3">
+            <div class="crm-card-header"><h5><i class="fas fa-handshake me-2"></i>Brokerage Distribution</h5></div>
+            <div class="table-responsive">
+                <table class="crm-table">
+                    <thead>
+                        <tr><th>Broker</th><th>Side</th><th>Commission</th><th>Paid</th><th>Pending</th><th>Status</th><th>Action</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var b in brokerages)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@b.BrokerName<br/><small class="text-muted">@b.BrokerMobile</small></td>
+                                <td><span class="badge @(b.ChainSide == "Customer" ? "bg-primary" : "bg-success")">@b.ChainSide</span></td>
+                                <td class="fw-bold">₹@b.CommissionAmount.ToString("N0")</td>
+                                <td class="text-success">₹@b.PaidAmount.ToString("N0")</td>
+                                <td class="text-danger">₹@b.PendingAmount.ToString("N0")</td>
+                                <td><span class="status-badge status-@b.Status?.ToLower()">@b.Status</span></td>
+                                <td>
+                                    @if (b.Status != "Paid") {
+                                        <button class="btn btn-sm btn-success" onclick="recordPayment(@b.BrokerageId, @b.DealId, @b.BrokerId, @b.PendingAmount)">
+                                            <i class="fas fa-rupee-sign"></i> Pay
+                                        </button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                        @if (!brokerages.Any()) {
+                            <tr><td colspan="7" class="text-center py-3 text-muted">No brokerage distribution set. <a href="/Deal/Brokerage/@Model.DealId">Setup now</a></td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        @if (payments.Any())
+        {
+            <div class="crm-card">
+                <div class="crm-card-header"><h5><i class="fas fa-history me-2"></i>Payment History</h5></div>
+                <div class="table-responsive">
+                    <table class="crm-table">
+                        <thead><tr><th>Date</th><th>Amount</th><th>Mode</th><th>Ref</th></tr></thead>
+                        <tbody>
+                            @foreach (var p in payments) {
+                                <tr>
+                                    <td>@p.PaymentDate.ToString("dd MMM yyyy")</td>
+                                    <td class="fw-bold text-success">₹@p.PaymentAmount.ToString("N0")</td>
+                                    <td>@p.PaymentMode</td>
+                                    <td><small class="text-muted">@p.TransactionRef</small></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Payment Modal -->
+<div class="modal fade" id="paymentModal" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title">Record Payment</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+            <input type="hidden" id="pmtBrokerageId" />
+            <input type="hidden" id="pmtDealId" />
+            <input type="hidden" id="pmtBrokerId" />
+            <div class="row g-3">
+                <div class="col-6">
+                    <label class="form-label">Amount (₹)</label>
+                    <input type="number" id="pmtAmount" class="form-control" />
+                </div>
+                <div class="col-6">
+                    <label class="form-label">Date</label>
+                    <input type="date" id="pmtDate" class="form-control" value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                </div>
+                <div class="col-6">
+                    <label class="form-label">Mode</label>
+                    <select id="pmtMode" class="form-select">
+                        <option>NEFT</option><option>IMPS</option><option>UPI</option><option>Cash</option><option>Cheque</option>
+                    </select>
+                </div>
+                <div class="col-6">
+                    <label class="form-label">Reference No.</label>
+                    <input type="text" id="pmtRef" class="form-control" placeholder="Transaction ID" />
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button class="btn btn-success" onclick="submitPayment()"><i class="fas fa-save me-1"></i>Save Payment</button>
+        </div>
+    </div></div>
+</div>
+
+@section Scripts {
+<script>
+var pmtModal = new bootstrap.Modal(document.getElementById('paymentModal'));
+function recordPayment(brokerageId, dealId, brokerId, pending) {
+    document.getElementById('pmtBrokerageId').value = brokerageId;
+    document.getElementById('pmtDealId').value = dealId;
+    document.getElementById('pmtBrokerId').value = brokerId;
+    document.getElementById('pmtAmount').value = pending;
+    pmtModal.show();
+}
+function submitPayment() {
+    var payload = {
+        brokerageId: parseInt($('#pmtBrokerageId').val()),
+        dealId: parseInt($('#pmtDealId').val()),
+        brokerId: parseInt($('#pmtBrokerId').val()),
+        paymentAmount: parseFloat($('#pmtAmount').val()),
+        paymentDate: $('#pmtDate').val(),
+        paymentMode: $('#pmtMode').val(),
+        transactionRef: $('#pmtRef').val()
+    };
+    $.ajax({
+        url: '/Deal/RecordPayment',
+        type: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify(payload),
+        success: function() { pmtModal.hide(); location.reload(); }
+    });
+}
+</script>
+}

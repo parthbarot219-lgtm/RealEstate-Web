@@ -1,0 +1,36 @@
+@model List<dynamic>
+@{
+    ViewData["Title"] = "Pending Brokerage";
+}
+<nav aria-label="breadcrumb" class="mb-3"><ol class="breadcrumb mb-0"><li class="breadcrumb-item"><a href="/Report">Reports</a></li><li class="breadcrumb-item active">Pending Brokerage</li></ol></nav>
+<div class="d-flex justify-content-end mb-3">
+    <a href="/Report/ExportExcel?reportType=pending" class="btn btn-success btn-sm"><i class="fas fa-file-excel me-1"></i>Export</a>
+</div>
+<div class="crm-card">
+    <div class="table-responsive">
+        <table class="crm-table">
+            <thead><tr><th>Broker</th><th>Code</th><th>Mobile</th><th>Deals</th><th>Total Commission</th><th>Paid</th><th class="text-danger">Pending</th></tr></thead>
+            <tbody>
+                @{ decimal grandTotal = 0; }
+                @foreach (var row in Model) {
+                    grandTotal += (decimal)(row.TotalPending ?? 0);
+                    <tr>
+                        <td class="fw-semibold">@row.BrokerName</td>
+                        <td><span class="badge bg-light text-dark border">@row.BrokerCode</span></td>
+                        <td>@row.Mobile</td>
+                        <td>@row.TotalDeals</td>
+                        <td>₹@(((decimal)row.TotalCommission).ToString("N0"))</td>
+                        <td class="text-success">₹@(((decimal)row.TotalPaid).ToString("N0"))</td>
+                        <td class="fw-bold text-danger">₹@(((decimal)row.TotalPending).ToString("N0"))</td>
+                    </tr>
+                }
+                @if (!Model.Any()) { <tr><td colspan="7" class="text-center py-4 text-muted">No pending brokerage.</td></tr> }
+            </tbody>
+            @if (Model.Any()) {
+                <tfoot class="table-warning">
+                    <tr><td colspan="6" class="fw-bold text-end">Total Pending:</td><td class="fw-bold text-danger">₹@grandTotal.ToString("N0")</td></tr>
+                </tfoot>
+            }
+        </table>
+    </div>
+</div>

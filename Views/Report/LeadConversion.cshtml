@@ -1,0 +1,31 @@
+@model List<dynamic>
+@{
+    ViewData["Title"] = "Lead Conversion Report";
+}
+<nav aria-label="breadcrumb" class="mb-3"><ol class="breadcrumb mb-0"><li class="breadcrumb-item"><a href="/Report">Reports</a></li><li class="breadcrumb-item active">Lead Conversion</li></ol></nav>
+<div class="crm-card">
+    <div class="table-responsive">
+        <table class="crm-table">
+            <thead><tr><th>Lead Source</th><th>Total Leads</th><th>Closed</th><th>Hot Leads</th><th>Conversion Rate</th></tr></thead>
+            <tbody>
+                @foreach (var row in Model) {
+                    var rate = (decimal)(row.ConversionRate ?? 0);
+                    <tr>
+                        <td class="fw-semibold">@row.LeadSource</td>
+                        <td>@row.TotalLeads</td>
+                        <td class="text-success fw-bold">@row.ClosedDeals</td>
+                        <td class="text-warning">@row.HotLeads</td>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="progress flex-grow-1" style="height:8px;width:100px;">
+                                    <div class="progress-bar bg-success" style="width:@rate%"></div>
+                                </div>
+                                <span class="fw-bold">@rate%</span>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

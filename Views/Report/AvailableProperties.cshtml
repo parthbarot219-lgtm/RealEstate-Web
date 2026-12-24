@@ -1,0 +1,26 @@
+@model List<dynamic>
+@{
+    ViewData["Title"] = "Available Properties Report";
+}
+<nav aria-label="breadcrumb" class="mb-3"><ol class="breadcrumb mb-0"><li class="breadcrumb-item"><a href="/Report">Reports</a></li><li class="breadcrumb-item active">Available Properties</li></ol></nav>
+<div class="crm-card">
+    <div class="table-responsive">
+        <table class="crm-table">
+            <thead><tr><th>Code</th><th>Location</th><th>Type</th><th>BHK</th><th>Area</th><th>Price</th><th>Furnishing</th><th>Status</th><th>Added</th></tr></thead>
+            <tbody>
+                @foreach (var row in Model) {
+                    <tr>
+                        <td><span class="badge bg-light text-dark border">@row.PropertyCode</span></td>
+                        <td>@row.Location</td><td>@row.PropertyType</td><td>@row.BHK</td>
+                        <td>@row.CarpetArea sqft</td>
+                        <td class="fw-bold">₹@((row.ExpectedPrice/100000)?.ToString("N1"))L</td>
+                        <td>@row.Furnishing</td>
+                        <td><span class="availability-badge @row.Availability?.ToString()?.ToLower()">@row.Availability</span></td>
+                        <td><small>@(((DateTime)row.DateAdded).ToString("dd MMM yyyy"))</small></td>
+                    </tr>
+                }
+                @if (!Model.Any()) { <tr><td colspan="9" class="text-center py-4 text-muted">No properties.</td></tr> }
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -1,0 +1,257 @@
+@model JayMatajiGroups.Models.Property
+@{
+    ViewData["Title"] = "Property: " + Model.PropertyCode;
+    var chain = ViewBag.BrokerChain as List<JayMatajiGroups.Models.PropertyBrokerChain> ?? new();
+    var waMsg = Uri.EscapeDataString($"🏠 Property Details\n\nID: {Model.PropertyCode}\n{Model.PropertyTitle}\nLocation: {Model.Location}\nType: {Model.PropertyType} | BHK: {Model.BHK}\nArea: {Model.CarpetArea} {Model.AreaUnit ?? "Sqft"}\nPrice: {Model.PriceDisplay}\nFurnishing: {Model.Furnishing}\n\nFor more details, contact Jay Mataji Groups.");
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <nav aria-label="breadcrumb"><ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="/Property">Properties</a></li>
+        <li class="breadcrumb-item active">@Model.PropertyCode</li>
+    </ol></nav>
+    <div class="d-flex gap-2">
+        <a href="/Property/Edit/@Model.PropertyId" class="btn btn-outline-secondary btn-sm"><i class="fas fa-edit me-1"></i>Edit</a>
+        <a href="/Property/BrokerChain/@Model.PropertyId" class="btn btn-outline-info btn-sm"><i class="fas fa-link me-1"></i>Broker Chain</a>
+        <a href="/Property/Share/@Model.PropertyId" class="btn btn-sm px-3 text-white"
+           style="background:var(--primary);" target="_blank">
+            <i class="fas fa-share-alt me-1"></i>Customer Profile
+        </a>
+        @if (!string.IsNullOrEmpty(Model.OwnerWhatsApp)) {
+            <a href="https://wa.me/91@Model.OwnerWhatsApp.Replace(" ", "")?text=@waMsg" target="_blank" class="btn-whatsapp">
+                <i class="fab fa-whatsapp"></i> Owner
+            </a>
+        }
+    </div>
+</div>
+@if (TempData["UploadErrors"] is string uploadErrors)
+{
+    <div class="alert alert-warning">
+        <strong>Some media files were not saved:</strong>
+        <ul class="mb-0">
+            @foreach (var error in uploadErrors.Split('|'))
+            {
+                <li>@error</li>
+            }
+        </ul>
+    </div>
+}
+
+<div class="row g-3">
+    <div class="col-lg-8">
+        <!-- Photos gallery with ImageKit URLs -->
+        @if (Model.Photos.Any())
+        {
+            <div class="crm-card mb-3">
+                <div class="crm-card-header">
+                    <h5><i class="fas fa-images me-2"></i>Photos & Videos</h5>
+                    <a href="/Property/Edit/@Model.PropertyId" class="btn btn-sm btn-outline-primary">
+                        <i class="fas fa-plus me-1"></i>Add More
+                    </a>
+                </div>
+                <div class="crm-card-body">
+                    <div class="row g-2" id="photoGallery">
+                        @foreach (var photo in Model.Photos)
+                        {
+                            <div class="col-4 col-md-3" id="photo-@photo.PhotoId">
+                                <div class="position-relative photo-thumb">
+                                    @if (photo.FileType == "video")
+                                    {
+                                        <video src="@photo.DisplayUrl" class="w-100 rounded" controls preload="metadata"
+                                               playsinline aria-label="Property video"></video>
+                                    }
+                                    else
+                                    {
+                                        <img src="@photo.DisplayUrl"
+                                             class="img-fluid rounded"
+                                             style="height:110px;width:100%;object-fit:cover;"
+                                             loading="lazy" />
+                                    }
+                                    <!-- Primary badge -->
+                                    @if (photo.IsPrimary)
+                                    {
+                                        <span class="badge bg-primary position-absolute"
+                                              style="top:4px;left:4px;font-size:10px;">
+                                            <i class="fas fa-star me-1"></i>Primary
+                                        </span>
+                                    }
+                                    <!-- Action overlay -->
+                                    <div class="photo-actions position-absolute bottom-0 start-0 end-0 p-1 d-flex justify-content-between"
+                                         style="background:rgba(0,0,0,0.5);border-radius:0 0 4px 4px;">
+                                        @if (!photo.IsPrimary && photo.FileType == "image")
+                                        {
+                                            <button class="btn btn-xs btn-warning py-0 px-1"
+                                                    style="font-size:10px;"
+                                                    onclick="setPrimary(@photo.PhotoId, @Model.PropertyId)"
+                                                    title="Set as primary">
+                                                <i class="fas fa-star"></i>
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <span></span>
+                                        }
+                                        <button class="btn btn-xs btn-danger py-0 px-1"
+                                                style="font-size:10px;"
+                                                onclick="deletePhoto(@photo.PhotoId, @Model.PropertyId)"
+                                                title="Delete">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+
+        <div class="crm-card mb-3">
+            <div class="crm-card-body">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div>
+                        <!-- Purpose badge -->
+                        @{
+                            var purposeClass = Model.PropertyPurpose switch {
+                                "For Rent"        => "bg-success",
+                                "For Sale & Rent" => "bg-warning text-dark",
+                                _                 => "bg-primary"
+                            };
+                            var purposeIcon = Model.PropertyPurpose switch {
+                                "For Rent"        => "fas fa-key",
+                                "For Sale & Rent" => "fas fa-exchange-alt",
+                                _                 => "fas fa-tag"
+                            };
+                        }
+                        <span class="badge @purposeClass mb-2 px-3 py-2" style="font-size:13px;">
+                            <i class="@purposeIcon me-1"></i>@Model.PropertyPurpose
+                        </span>
+
+                        @if (Model.PropertyPurpose == "For Sale" || Model.PropertyPurpose == "For Sale & Rent")
+                        {
+                            <h4 class="mb-1" style="color:var(--primary)">
+                                @Model.PriceDisplay
+                                @if (Model.PriceNegotiable) { <small class="text-muted fs-6 ms-2">(Negotiable)</small> }
+                            </h4>
+                            @if (!string.IsNullOrEmpty(Model.PriceType) && Model.PriceType != "Total")
+                            {
+                                <div class="text-muted small">Price type: @Model.PriceType</div>
+                            }
+                        }
+                        @if (Model.PropertyPurpose == "For Rent" || Model.PropertyPurpose == "For Sale & Rent")
+                        {
+                            <div class="fw-bold text-success fs-5">
+                                ₹@Model.ExpectedRent?.ToString("N0")/month
+                                @if (Model.SecurityDeposit.HasValue)
+                                {
+                                    <small class="text-muted fs-6 ms-2">
+                                        Deposit: ₹@Model.SecurityDeposit?.ToString("N0")
+                                    </small>
+                                }
+                            </div>
+                            @if (!string.IsNullOrEmpty(Model.LeaseDuration))
+                            {
+                                <div class="text-muted small">
+                                    <i class="fas fa-calendar-alt me-1"></i>Lease: @Model.LeaseDuration
+                                </div>
+                            }
+                        }
+                    </div>
+                    <span class="availability-badge @Model.Availability?.ToLower()">@Model.Availability</span>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(Model.PropertyTitle))
+                {
+                    <h5>@Model.PropertyTitle</h5>
+                }
+                <h6>@Model.Location</h6>
+                <div class="text-muted mb-3">@Model.Address</div>
+                <div class="row g-3">
+                    @{
+                        var propItems = new[] {
+                            (Label: "Type",         Value: Model.PropertyType ?? ""),
+                            (Label: "BHK",          Value: Model.BHK ?? ""),
+                            (Label: "Carpet Area",  Value: Model.CarpetArea.HasValue  ? $"{Model.CarpetArea} {Model.AreaUnit ?? "Sqft"}"  : ""),
+                            (Label: "Built-up Area",Value: Model.BuiltUpArea.HasValue ? $"{Model.BuiltUpArea} {Model.AreaUnit ?? "Sqft"}" : ""),
+                            (Label: "Plot Area",    Value: Model.PlotArea.HasValue    ? $"{Model.PlotArea} {Model.AreaUnit ?? "Sqft"}"    : ""),
+                            (Label: "Facing",       Value: Model.Facing ?? ""),
+                            (Label: "Floor",        Value: Model.Floor ?? ""),
+                            (Label: "Total Floors", Value: Model.TotalFloors.HasValue  ? Model.TotalFloors.ToString()! : ""),
+                            (Label: "Furnishing",   Value: Model.Furnishing ?? ""),
+                            (Label: "Parking",      Value: Model.ParkingType ?? ""),
+                            (Label: "Age",          Value: Model.AgeOfProperty.HasValue ? $"{Model.AgeOfProperty} years" : ""),
+                            (Label: "Maintenance",  Value: Model.MaintenanceCharges.HasValue ? $"₹{Model.MaintenanceCharges:N0}/mo" : "")
+                        };
+                    }
+                    @foreach (var item in propItems) {
+                        if (!string.IsNullOrEmpty(item.Value)) {
+                            <div class="col-6 col-md-4">
+                                <div class="text-muted small">@item.Label</div>
+                                <div class="fw-semibold">@item.Value</div>
+                            </div>
+                        }
+                    }
+                    @if (!string.IsNullOrEmpty(Model.PropertyTitle))
+                    {
+                        <div class="col-12 mt-2">
+                            <div class="text-muted small">Property Title</div>
+                            <div class="fw-semibold">@Model.PropertyTitle</div>
+                        </div>
+                    }
+                </div>
+                @if (!string.IsNullOrEmpty(Model.Description)) {
+                    <hr />
+                    <p class="text-muted">@Model.Description</p>
+                }
+                @if (!string.IsNullOrEmpty(Model.VideoLink)) {
+                    var isUrl = Model.VideoLink.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+                             || Model.VideoLink.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
+                    if (isUrl) {
+                        <a href="@Model.VideoLink" target="_blank" class="btn btn-outline-danger btn-sm"><i class="fab fa-youtube me-1"></i>View Video</a>
+                    } else {
+                        <div class="text-muted small mt-2"><i class="fas fa-link me-1"></i>Video: @Model.VideoLink</div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <!-- Owner Info -->
+        <div class="crm-card mb-3">
+            <div class="crm-card-header"><h5><i class="fas fa-user me-2"></i>Owner</h5></div>
+            <div class="crm-card-body">
+                <div class="fw-bold mb-1">@Model.OwnerName</div>
+                @if (Model.IsDirectOwner) { <span class="badge bg-success mb-2">Direct Owner</span> }
+                <div class="text-muted">📞 @Model.OwnerMobile</div>
+                @if (!string.IsNullOrEmpty(Model.OwnerEmail)) { <div class="text-muted">✉ @Model.OwnerEmail</div> }
+            </div>
+        </div>
+
+        <!-- Broker Chain -->
+        @if (chain.Any()) {
+            <div class="crm-card">
+                <div class="crm-card-header"><h5><i class="fas fa-link me-2"></i>Broker Chain</h5></div>
+                <div class="crm-card-body">
+                    <div class="broker-chain flex-wrap">
+                        @foreach (var b in chain.OrderBy(c => c.ChainOrder)) {
+                            <div class="broker-node">@b.BrokerName</div>
+                            <div class="broker-arrow">→</div>
+                        }
+                        <div class="broker-node company">Jay Mataji</div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+<script src="~/js/property-details.js"></script>
+}
+
+@section Styles {
+<style>
+.photo-thumb .photo-actions { opacity: 0; transition: opacity .2s; }
+.photo-thumb:hover .photo-actions { opacity: 1; }
+</style>
+}

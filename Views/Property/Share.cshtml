@@ -1,0 +1,232 @@
+@model JayMatajiGroups.Models.PropertyShareViewModel
+@{
+    ViewData["Title"] = $"Property Profile – {Model.PropertyCode}";
+    var images = Model.Photos.Where(p => p.FileType != "video").ToList();
+    var videos = Model.Photos.Where(p => p.FileType == "video").ToList();
+    var primary = images.FirstOrDefault(p => p.IsPrimary) ?? images.FirstOrDefault();
+
+    // Optional customer WhatsApp passed as ?phone=  (from Matching page)
+    var customerPhone = Context.Request.Query["phone"].ToString() ?? "";
+
+    // Profile URL for sharing
+    var profileUrl = $"{Context.Request.Scheme}://{Context.Request.Host}/Property/Share/{Model.PropertyId}";
+
+    // WhatsApp message – NO owner info
+    var waMsg = $"Hello,\n\n" +
+                $"We have found a property matching your requirement.\n\n" +
+                $"🏠 Property Name: {Model.PropertyType} – {Model.BHK}\n" +
+                $"📍 Location: {Model.Location}\n" +
+                $"🏢 Configuration: {Model.BHK}\n" +
+                $"📐 Area: {Model.CarpetArea} sqft\n" +
+                $"💰 Price: {Model.PriceDisplay}\n" +
+                $"🔗 Property Profile: {profileUrl}\n\n" +
+                $"Regards,\nJAY MATAJI GROUPS";
+
+    // Server-side safe JSON for JS (avoids backtick/quote issues)
+    var waMsgJs = System.Text.Json.JsonSerializer.Serialize(waMsg);
+    var customerPhoneJs = System.Text.Json.JsonSerializer.Serialize(customerPhone);
+}
+
+@section Styles {
+<style>
+:root { --jm-navy:#1a3c5e; --jm-gold:#e8a020; }
+.share-hero { background: linear-gradient(135deg,var(--jm-navy),#2a5490); color:#fff; border-radius:16px; padding:28px 32px; margin-bottom:24px; }
+.share-price { font-size:2rem; font-weight:800; color:var(--jm-gold); }
+.detail-table td { padding:8px 12px; border-bottom:1px solid #f0f0f0; font-size:14px; }
+.detail-table tr:last-child td { border-bottom:none; }
+.detail-table .lbl { font-weight:600; color:var(--jm-navy); width:40%; }
+.gallery-main { width:100%; height:320px; object-fit:cover; border-radius:12px; cursor:pointer; }
+.gallery-thumb { width:100%; height:80px; object-fit:cover; border-radius:8px; cursor:pointer; border:2px solid transparent; transition:.15s; }
+.gallery-thumb:hover, .gallery-thumb.active { border-color:var(--jm-gold); }
+.badge-purpose { display:inline-block; padding:4px 14px; border-radius:20px; font-size:12px; font-weight:700; }
+.purpose-sale   { background:#dbeafe; color:#1d4ed8; }
+.purpose-rent   { background:#dcfce7; color:#15803d; }
+.purpose-both   { background:#fef9c3; color:#854d0e; }
+.btn-wa  { background:#25D366; color:#fff; border:none; }
+.btn-wa:hover  { background:#128C7E; color:#fff; }
+.btn-pdf { background:var(--jm-navy); color:#fff; border:none; }
+.btn-pdf:hover { background:#2a5490; color:#fff; }
+.lightbox { display:none; position:fixed; inset:0; background:rgba(0,0,0,.85); z-index:9999; align-items:center; justify-content:center; }
+.lightbox.show { display:flex; }
+.lightbox img { max-width:92vw; max-height:88vh; border-radius:8px; }
+.lightbox-close { position:absolute; top:20px; right:28px; color:#fff; font-size:32px; cursor:pointer; line-height:1; }
+</style>
+}
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+    <span class="lightbox-close">&times;</span>
+    <img id="lbImg" src="" alt="Property Photo" />
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-3 no-print">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-0">
+            <li class="breadcrumb-item"><a href="/Property">Properties</a></li>
+            <li class="breadcrumb-item"><a href="/Property/Details/@Model.PropertyId">@Model.PropertyCode</a></li>
+            <li class="breadcrumb-item active">Customer Profile</li>
+        </ol>
+    </nav>
+    <div class="d-flex gap-2">
+        <button class="btn btn-wa btn-sm px-3" data-share-whatsapp>
+            <i class="fab fa-whatsapp me-2"></i>Share on WhatsApp
+        </button>
+        <a href="/Property/SharePdf/@Model.PropertyId" class="btn btn-pdf btn-sm px-3" target="_blank">
+            <i class="fas fa-file-pdf me-2"></i>Download PDF
+        </a>
+        <button class="btn btn-outline-secondary btn-sm" onclick="window.print()">
+            <i class="fas fa-print me-1"></i>Print
+        </button>
+    </div>
+</div>
+
+<div class="row g-3">
+    <!-- Left: Gallery -->
+    <div class="col-lg-6">
+        @if (images.Any())
+        {
+            <div class="mb-2">
+                <img id="mainImg" src="@primary!.DisplayUrl" class="gallery-main"
+                     onclick="openLightbox('@primary!.DisplayUrl')" alt="Property" />
+            </div>
+            @if (images.Count > 1)
+            {
+                <div class="row g-2">
+                    @foreach (var ph in images.Take(6))
+                    {
+                        <div class="col-3">
+                            <img src="@ph.DisplayUrl"
+                                 class="gallery-thumb @(ph == primary ? "active" : "")"
+                                 onclick="switchMain('@ph.DisplayUrl')"
+                                 alt="thumb" />
+                        </div>
+                    }
+                </div>
+            }
+        }
+        else
+        {
+            <div class="bg-light rounded d-flex align-items-center justify-content-center"
+                 style="height:320px;">
+                <div class="text-center text-muted">
+                    <i class="fas fa-building fa-4x mb-3 d-block"></i>No photos uploaded
+                </div>
+            </div>
+        }
+
+        @foreach (var video in videos)
+        {
+            <video src="@video.DisplayUrl" class="w-100 rounded mt-3" controls preload="metadata"
+                   playsinline aria-label="Property video"></video>
+        }
+        @if (!string.IsNullOrEmpty(Model.VideoLink))
+        {
+            <div class="mt-3">
+                <a href="@Model.VideoLink" target="_blank" rel="noopener noreferrer" class="btn btn-outline-danger btn-sm w-100">
+                    <i class="fab fa-youtube me-2"></i>Watch Property Video
+                </a>
+            </div>
+        }
+    </div>
+
+    <!-- Right: Details -->
+    <div class="col-lg-6">
+        <!-- Hero card -->
+        <div class="share-hero mb-3">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <div>
+                    @{
+                        var purpClass = Model.PropertyPurpose == "For Rent" ? "purpose-rent"
+                                      : Model.PropertyPurpose == "For Sale & Rent" ? "purpose-both"
+                                      : "purpose-sale";
+                    }
+                    <span class="badge-purpose @purpClass mb-2 d-inline-block">
+                        @Model.PropertyPurpose
+                    </span>
+                    <h4 class="mb-0 fw-bold">@Model.PropertyType – @Model.BHK</h4>
+                    <div class="opacity-75 mt-1">
+                        <i class="fas fa-map-marker-alt me-1" style="color:var(--jm-gold)"></i>@Model.Location
+                    </div>
+                </div>
+                <span class="badge bg-light text-dark border">@Model.PropertyCode</span>
+            </div>
+            <div class="share-price">@Model.PriceDisplay</div>
+            @if (Model.PricePerSqFt.HasValue)
+            {
+                <div class="opacity-75 small mt-1">₹@Model.PricePerSqFt?.ToString("N0") per sqft</div>
+            }
+        </div>
+
+        <!-- Key specs quick row -->
+        <div class="d-flex flex-wrap gap-3 mb-3">
+            @if (Model.CarpetArea.HasValue)
+            { <div class="text-center"><div class="fw-bold" style="color:var(--jm-navy)">@Model.CarpetArea sqft</div><div class="text-muted small">Carpet Area</div></div> }
+            @if (!string.IsNullOrEmpty(Model.BHK))
+            { <div class="text-center"><div class="fw-bold" style="color:var(--jm-navy)">@Model.BHK</div><div class="text-muted small">Config</div></div> }
+            @if (!string.IsNullOrEmpty(Model.Furnishing))
+            { <div class="text-center"><div class="fw-bold" style="color:var(--jm-navy)">@Model.Furnishing</div><div class="text-muted small">Furnishing</div></div> }
+            @if (!string.IsNullOrEmpty(Model.Facing))
+            { <div class="text-center"><div class="fw-bold" style="color:var(--jm-navy)">@Model.Facing</div><div class="text-muted small">Facing</div></div> }
+        </div>
+
+        <!-- Details table -->
+        <div class="crm-card mb-3">
+            <div class="crm-card-body p-0">
+                <table class="detail-table w-100">
+                    @if (!string.IsNullOrEmpty(Model.Address))
+                    { <tr><td class="lbl">Address</td><td>@Model.Address</td></tr> }
+                    @if (Model.CarpetArea.HasValue)
+                    { <tr><td class="lbl">Carpet Area</td><td>@Model.CarpetArea sqft</td></tr> }
+                    @if (Model.BuiltUpArea.HasValue)
+                    { <tr><td class="lbl">Built-up Area</td><td>@Model.BuiltUpArea sqft</td></tr> }
+                    @if (!string.IsNullOrEmpty(Model.Floor))
+                    { <tr><td class="lbl">Floor</td><td>@Model.Floor @(Model.TotalFloors.HasValue ? $"of {Model.TotalFloors}" : "")</td></tr> }
+                    @if (!string.IsNullOrEmpty(Model.Furnishing))
+                    { <tr><td class="lbl">Furnishing</td><td>@Model.Furnishing</td></tr> }
+                    @if (!string.IsNullOrEmpty(Model.ParkingType))
+                    { <tr><td class="lbl">Parking</td><td>@Model.ParkingType</td></tr> }
+                    @if (Model.AgeOfProperty.HasValue)
+                    { <tr><td class="lbl">Property Age</td><td>@Model.AgeOfProperty years</td></tr> }
+                    @if (Model.SecurityDeposit.HasValue)
+                    { <tr><td class="lbl">Security Deposit</td><td>₹@Model.SecurityDeposit?.ToString("N0")</td></tr> }
+                    @if (!string.IsNullOrEmpty(Model.LeaseDuration))
+                    { <tr><td class="lbl">Lease Duration</td><td>@Model.LeaseDuration</td></tr> }
+                    <tr><td class="lbl">Availability</td>
+                        <td><span class="availability-badge @Model.Availability?.ToLower()">@Model.Availability</span></td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrEmpty(Model.Description))
+        {
+            <div class="crm-card">
+                <div class="crm-card-header"><h5><i class="fas fa-align-left me-2"></i>Description</h5></div>
+                <div class="crm-card-body">
+                    <p class="text-muted mb-0" style="white-space:pre-line;">@Model.Description</p>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Contact Banner -->
+<div class="mt-4 rounded p-4 text-center text-white"
+     style="background:linear-gradient(135deg,var(--jm-navy),#2a5490);">
+    <h5 class="mb-1">Interested in this property?</h5>
+    <p class="mb-3 opacity-75">Contact Jay Mataji Groups for a site visit and more details.</p>
+    <div class="d-flex gap-3 justify-content-center flex-wrap">
+        <button class="btn btn-wa px-4" data-share-whatsapp>
+            <i class="fab fa-whatsapp me-2"></i>Share on WhatsApp
+        </button>
+        <a href="/Property/SharePdf/@Model.PropertyId" class="btn btn-pdf px-4" target="_blank">
+            <i class="fas fa-file-pdf me-2"></i>Download Brochure
+        </a>
+    </div>
+</div>
+
+<div id="propertyShareConfig" data-message="@waMsg" data-phone="@customerPhone" hidden></div>
+
+@section Scripts {
+<script src="~/js/property-share.js"></script>
+}

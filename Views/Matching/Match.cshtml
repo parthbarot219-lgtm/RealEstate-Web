@@ -1,0 +1,190 @@
+@model List<JayMatajiGroups.Models.PropertyMatchResult>
+@{
+    ViewData["Title"] = "Matching Results";
+    var req = ViewBag.Requirement as dynamic;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-0">
+            <li class="breadcrumb-item"><a href="/Matching">Matching</a></li>
+            <li class="breadcrumb-item active">Results for @req?.CustomerName</li>
+        </ol>
+    </nav>
+    <div>
+        <button class="btn btn-sm btn-success" onclick="shareSelectedViaWhatsApp()">
+            <i class="fab fa-whatsapp me-1"></i>Share Selected
+        </button>
+    </div>
+</div>
+
+<!-- Requirement Summary -->
+<div class="crm-card mb-3">
+    <div class="crm-card-body">
+        <div class="row g-2">
+            <div class="col-auto"><strong>Customer:</strong> @req?.CustomerName</div>
+            <div class="col-auto text-muted">|</div>
+            <div class="col-auto"><strong>Location:</strong> @req?.Location</div>
+            <div class="col-auto text-muted">|</div>
+            <div class="col-auto"><strong>BHK:</strong> @req?.BHK</div>
+            <div class="col-auto text-muted">|</div>
+            <div class="col-auto"><strong>Budget:</strong> ₹@((req?.BudgetMin/100000)?.ToString("N1"))L – ₹@((req?.BudgetMax/100000)?.ToString("N1"))L</div>
+            <div class="col-auto text-muted">|</div>
+            <div class="col-auto"><strong>Furnishing:</strong> @req?.Furnishing</div>
+        </div>
+    </div>
+</div>
+
+<div class="mb-3 text-muted small">Found <strong>@Model.Count</strong> properties. Sorted by match percentage.</div>
+
+<div class="row g-3" id="matchResults">
+    @foreach (var result in Model)
+    {
+        var matchClass = result.MatchPercent >= 80 ? "high" : result.MatchPercent >= 50 ? "medium" : "low";
+        var p = result.Property;
+
+        // Build WhatsApp message – no owner info, includes profile link
+        var profileUrl = $"{Context.Request.Scheme}://{Context.Request.Host}/Property/Share/{p.PropertyId}";
+        var waMsg = $"Hello {req?.CustomerName ?? ""},\n\n" +
+                    $"We have found a property matching your requirement.\n\n" +
+                    $"🏠 *Property from Jay Mataji Groups*\n" +
+                    $"📋 Ref: {p.PropertyCode}\n" +
+                    $"📍 Location: {p.Location}\n" +
+                    $"🏢 Config: {p.PropertyType} | {p.BHK}\n" +
+                    $"📐 Carpet Area: {p.CarpetArea} sqft\n" +
+                    $"💰 Price: ₹{p.ExpectedPrice?.ToString("N0")}\n" +
+                    $"🛋️ Furnishing: {p.Furnishing}\n" +
+                    $"🧭 Facing: {p.Facing}\n" +
+                    $"✅ Match: {result.MatchPercent}%\n\n" +
+                    $"🔗 Property Profile: {profileUrl}\n\n" +
+                    $"Regards,\nJAY MATAJI GROUPS";
+        var waNumber = req?.WhatsApp ?? req?.Mobile;
+
+        <div class="col-lg-6">
+            <div class="crm-card">
+                <div class="crm-card-body">
+                    <div class="d-flex gap-3">
+                        <!-- Match Badge -->
+                        <div class="flex-shrink-0 text-center">
+                            <div class="match-badge @matchClass">@result.MatchPercent%</div>
+                            <div class="mt-2">
+                                <input type="checkbox" class="form-check-input property-select"
+                                       value="@p.PropertyId"
+                                       data-wa-msg="@Uri.EscapeDataString(waMsg)"
+                                       data-wa-number="@waNumber?.Replace(" ", "")" />
+                            </div>
+                        </div>
+
+                        <!-- Property Info -->
+                        <div class="flex-grow-1">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <span class="badge bg-light text-dark border me-1">@p.PropertyCode</span>
+                                    <span class="availability-badge @p.Availability?.ToLower()">@p.Availability</span>
+                                </div>
+                                <div class="fw-bold" style="color:var(--primary);font-size:18px;">₹@((p.ExpectedPrice/100000)?.ToString("N1"))L</div>
+                            </div>
+                            <div class="mt-1 fw-semibold">@p.Location</div>
+                            <div class="text-muted small mb-2">@p.Address</div>
+                            <div class="property-meta">
+                                <span class="property-meta-item"><i class="fas fa-bed text-muted"></i>@p.BHK</span>
+                                @if (p.CarpetArea.HasValue) { <span class="property-meta-item"><i class="fas fa-ruler text-muted"></i>@p.CarpetArea sqft</span> }
+                                @if (!string.IsNullOrEmpty(p.Furnishing)) { <span class="property-meta-item"><i class="fas fa-couch text-muted"></i>@p.Furnishing</span> }
+                                @if (!string.IsNullOrEmpty(p.Facing)) { <span class="property-meta-item"><i class="fas fa-compass text-muted"></i>@p.Facing</span> }
+                            </div>
+
+                            <!-- Match reasons -->
+                            <div class="mt-2">
+                                @foreach (var reason in result.MatchReasons)
+                                {
+                                    <div class="small text-success">@reason</div>
+                                }
+                                @foreach (var reason in result.MismatchReasons)
+                                {
+                                    <div class="small text-danger">@reason</div>
+                                }
+                            </div>
+
+                            <!-- Progress -->
+                            <div class="mt-2">
+                                <div class="progress match-progress">
+                                    <div class="progress-bar bg-@(matchClass == "high" ? "success" : matchClass == "medium" ? "warning" : "danger")"
+                                         style="width: @result.MatchPercent%"></div>
+                                </div>
+                            </div>
+
+                            <!-- Actions -->
+                            <div class="d-flex gap-2 mt-2 flex-wrap">
+                                <a href="/Property/Details/@p.PropertyId" class="btn btn-sm btn-outline-primary"><i class="fas fa-eye me-1"></i>View</a>
+                                <a href="/Property/Share/@p.PropertyId?phone=@Uri.EscapeDataString(waNumber ?? "")" class="btn btn-sm btn-outline-secondary" target="_blank"><i class="fas fa-share-alt me-1"></i>Profile</a>
+                                <a href="/Property/SharePdf/@p.PropertyId" class="btn btn-sm btn-outline-danger" target="_blank"><i class="fas fa-file-pdf me-1"></i>PDF</a>
+                                <a href="javascript:void(0)"
+                                   onclick="sendWhatsApp('@Uri.EscapeDataString(waMsg)', '@waNumber')"
+                                   class="btn-whatsapp py-1 px-3">
+                                    <i class="fab fa-whatsapp"></i> Send
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+    @if (!Model.Any())
+    {
+        <div class="col-12 text-center py-5">
+            <i class="fas fa-search fa-3x text-muted mb-3"></i>
+            <h5 class="text-muted">No matching properties found</h5>
+            <p class="text-muted">Try adjusting the requirement criteria.</p>
+            <a href="/Property/Create" class="btn btn-primary">Add Property</a>
+        </div>
+    }
+</div>
+
+@section Scripts {
+<script>
+// Sanitise phone: strip all non-digits, prepend 91 if needed
+function sanitisePhone(raw) {
+    if (!raw) return null;
+    var digits = String(raw).replace(/\D/g, '');
+    if (digits.length === 10) digits = '91' + digits;
+    else if (digits.charAt(0) === '0' && digits.length === 11) digits = '91' + digits.slice(1);
+    if (digits.length < 10) return null;
+    return digits;
+}
+
+// Open WhatsApp for a single property card
+function sendWhatsApp(encodedMsg, rawNumber) {
+    var phone = sanitisePhone(rawNumber);
+    if (!phone) {
+        alert('Customer WhatsApp number is missing or invalid. Please update the customer record first.');
+        return;
+    }
+    var msg = decodeURIComponent(String(encodedMsg));
+    var url = 'https://wa.me/' + phone + '?text=' + encodeURIComponent(msg);
+    window.open(url, '_blank');
+}
+
+// Bulk share selected properties
+function shareSelectedViaWhatsApp() {
+    var selected = document.querySelectorAll('.property-select:checked');
+    if (selected.length === 0) { alert('Please select at least one property.'); return; }
+
+    var firstInput = selected[0];
+    var phone = sanitisePhone(firstInput.getAttribute('data-wa-number') || '');
+    if (!phone) {
+        alert('Customer WhatsApp number is missing or invalid. Please update the customer record first.');
+        return;
+    }
+
+    var msg = '🏠 Properties from Jay Mataji Groups\n\n';
+    for (var i = 0; i < selected.length; i++) {
+        var waMsg = selected[i].getAttribute('data-wa-msg') || '';
+        msg += (i + 1) + '. ' + decodeURIComponent(waMsg.split('%0A')[0]) + '\n';
+    }
+
+    var url = 'https://wa.me/' + phone + '?text=' + encodeURIComponent(msg);
+    window.open(url, '_blank');
+}
+</script>
+}

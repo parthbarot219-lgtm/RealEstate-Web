@@ -1,0 +1,288 @@
+@model IEnumerable<JayMatajiGroups.Models.Property>
+@{
+    ViewData["Title"] = "Property Inventory";
+    string viewMode = Context.Request.Query["view"].ToString() == "table" ? "table" : "grid";
+
+    // Helper: purpose badge css class
+    string PurposeBadgeClass(string? p) => p switch {
+        "For Rent"        => "purpose-rent",
+        "For Sale & Rent" => "purpose-both",
+        _                 => "purpose-sale"
+    };
+    string PurposeBadgeLabel(string? p) => p switch {
+        "For Rent"        => "For Rent",
+        "For Sale & Rent" => "Sale & Rent",
+        _                 => "For Sale"
+    };
+}
+
+@section Styles {
+<style>
+/* Purpose badges */
+.badge-purpose { display:inline-block; padding:3px 10px; border-radius:20px;
+                 font-size:11px; font-weight:700; letter-spacing:.4px; }
+.purpose-sale  { background:#dbeafe; color:#1d4ed8; }
+.purpose-rent  { background:#dcfce7; color:#15803d; }
+.purpose-both  { background:#fef9c3; color:#854d0e; }
+</style>
+}
+
+<!-- Filter Bar -->
+<div class="crm-card mb-3">
+    <div class="crm-card-body py-3">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <input type="text" name="search" class="form-control"
+                       placeholder="Search code, owner, location…" value="@ViewBag.Search" />
+            </div>
+            <div class="col-md-2">
+                <select name="type" class="form-select">
+                    <option value="">All Types</option>
+                    @foreach (var t in new[]{"Flat","Row House","Villa","Plot","Shop","Office","Bungalow"})
+                    {
+                        <option value="@t" selected="@(ViewBag.Type == t ? "selected" : null)">@t</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <input type="text" name="location" class="form-control"
+                       placeholder="Location…" value="@ViewBag.Location" />
+            </div>
+            <!-- Purpose filter (new) -->
+            <div class="col-md-2">
+                <select name="propertyPurpose" class="form-select">
+                    <option value="">All Purposes</option>
+                    @foreach (var p in new[]{"For Sale","For Rent","For Sale & Rent"})
+                    {
+                        <option value="@p" selected="@(ViewBag.PropertyPurpose == p ? "selected" : null)">@p</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-1">
+                <select name="availability" class="form-select">
+                    <option value="">Status</option>
+                    @foreach (var s in new[]{"Available","Hold","Sold","Rented"})
+                    {
+                        <option value="@s" selected="@(ViewBag.Availability == s ? "selected" : null)">@s</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-grow-1">
+                    <i class="fas fa-search me-1"></i>Filter
+                </button>
+                <a href="/Property" class="btn btn-outline-secondary"><i class="fas fa-times"></i></a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="text-muted small"><strong>@Model.Count()</strong> properties</div>
+    <div class="d-flex gap-2">
+        <a href="?view=grid"
+           class="btn btn-sm @(viewMode=="grid"?"btn-primary":"btn-outline-secondary")">
+            <i class="fas fa-th-large"></i>
+        </a>
+        <a href="?view=table"
+           class="btn btn-sm @(viewMode=="table"?"btn-primary":"btn-outline-secondary")">
+            <i class="fas fa-list"></i>
+        </a>
+        <a href="/Property/Create" class="btn btn-primary btn-sm">
+            <i class="fas fa-plus me-2"></i>Add Property
+        </a>
+    </div>
+</div>
+
+@if (viewMode == "grid")
+{
+    <div class="row g-3">
+        @foreach (var p in Model)
+        {
+            <div class="col-sm-6 col-lg-4 col-xl-3">
+                <div class="property-card">
+                    <div class="property-card-img">
+                        @if (!string.IsNullOrEmpty(p.PrimaryPhoto))
+                        {
+                            <img src="@p.PrimaryPhoto" alt="@p.PropertyCode" loading="lazy" />
+                        }
+                        else
+                        {
+                            <div class="no-photo"><i class="fas fa-building"></i></div>
+                        }
+                        <!-- Availability status badge -->
+                        <span class="availability-badge @p.Availability?.ToLower()">@p.Availability</span>
+                        <span class="property-code-badge">@p.PropertyCode</span>
+                    </div>
+                    <div class="property-card-body">
+                        <!-- Purpose badge -->
+                        <div class="mb-1">
+                            <span class="badge-purpose @PurposeBadgeClass(p.PropertyPurpose)">
+                                @if (p.PropertyPurpose == "For Sale") { <text><i class="fas fa-tag me-1"></i></text> }
+                                else if (p.PropertyPurpose == "For Rent") { <text><i class="fas fa-key me-1"></i></text> }
+                                else { <text><i class="fas fa-exchange-alt me-1"></i></text> }
+                                @PurposeBadgeLabel(p.PropertyPurpose)
+                            </span>
+                        </div>
+
+                        @if (!string.IsNullOrWhiteSpace(p.PropertyTitle))
+                        {
+                            <div class="fw-semibold mb-1">@p.PropertyTitle</div>
+                        }
+
+                        <!-- Price: show based on purpose -->
+                        <div class="property-price">
+                            @if (p.PropertyPurpose == "For Rent")
+                            {
+                                <span>@(p.ExpectedRent.HasValue ? $"₹{p.ExpectedRent:N0}" : "On Request")<small>/mo</small></span>
+                            }
+                            else if (p.PropertyPurpose == "For Sale & Rent")
+                            {
+                                <span>@JayMatajiGroups.Models.PriceHelper.Format(p.ExpectedPrice)</span>
+                                @if (p.ExpectedRent.HasValue)
+                                {
+                                    <span class="text-success ms-1" style="font-size:13px;">
+                                        | ₹@p.ExpectedRent?.ToString("N0")/mo
+                                    </span>
+                                }
+                            }
+                            else
+                            {
+                                <span>@JayMatajiGroups.Models.PriceHelper.Format(p.ExpectedPrice)</span>
+                            }
+                            <small> • @p.BHK</small>
+                        </div>
+
+                        <div class="property-location mt-1">
+                            <i class="fas fa-map-marker-alt text-danger"></i> @p.Location
+                        </div>
+                        <div class="property-meta">
+                            @if (p.CarpetArea.HasValue)
+                            {
+                                <span class="property-meta-item">
+                                    <i class="fas fa-ruler-combined text-muted"></i>@p.CarpetArea @(p.AreaUnit ?? "Sqft")
+                                </span>
+                            }
+                            @if (!string.IsNullOrEmpty(p.Furnishing))
+                            {
+                                <span class="property-meta-item">
+                                    <i class="fas fa-couch text-muted"></i>@p.Furnishing
+                                </span>
+                            }
+                            @if (!string.IsNullOrEmpty(p.Facing))
+                            {
+                                <span class="property-meta-item">
+                                    <i class="fas fa-compass text-muted"></i>@p.Facing
+                                </span>
+                            }
+                        </div>
+                    </div>
+                    <div class="property-card-footer">
+                        <a href="/Property/Details/@p.PropertyId"
+                           class="btn btn-sm btn-outline-primary flex-grow-1">
+                            <i class="fas fa-eye me-1"></i>View
+                        </a>
+                        <a href="/Property/Edit/@p.PropertyId"
+                           class="btn btn-sm btn-outline-secondary">
+                            <i class="fas fa-edit"></i>
+                        </a>
+                        @if (!string.IsNullOrEmpty(p.OwnerWhatsApp))
+                        {
+                            var msg = Uri.EscapeDataString(
+                                $"Hello {p.OwnerName}, Regarding your property in {p.Location} " +
+                                $"- {p.PropertyCode}. We have interested buyers.");
+                            <a href="https://wa.me/91@p.OwnerWhatsApp.Replace(" ", "")?text=@msg"
+                               target="_blank" class="btn-whatsapp py-1 px-2 rounded">
+                                <i class="fab fa-whatsapp"></i>
+                            </a>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+        @if (!Model.Any())
+        {
+            <div class="col-12 text-center py-5 text-muted">
+                <i class="fas fa-building fa-3x mb-3"></i><br />No properties found.
+            </div>
+        }
+    </div>
+}
+else
+{
+    <div class="crm-card">
+        <div class="table-responsive">
+            <table class="crm-table">
+                <thead>
+                    <tr>
+                        <th>Code</th>
+                        <th>Purpose</th>
+                        <th>Location</th>
+                        <th>Type / BHK</th>
+                        <th>Area</th>
+                        <th>Price / Rent</th>
+                        <th>Furnishing</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Model)
+                    {
+                        <tr>
+                            <td>
+                                <span class="badge bg-light text-dark border">@p.PropertyCode</span>
+                            </td>
+                            <td>
+                                <span class="badge-purpose @PurposeBadgeClass(p.PropertyPurpose)">
+                                    @PurposeBadgeLabel(p.PropertyPurpose)
+                                </span>
+                            </td>
+                            <td>
+                                <div class="fw-semibold">@p.Location</div>
+                                <small class="text-muted">@p.Address</small>
+                            </td>
+                            <td>@p.PropertyType @p.BHK</td>
+                            <td>@p.CarpetArea sqft</td>
+                            <td class="fw-bold" style="color:var(--primary)">
+                                @p.PriceDisplay
+                            </td>
+                            <td>@p.Furnishing</td>
+                            <td>
+                                <span class="availability-badge @p.Availability?.ToLower()">
+                                    @p.Availability
+                                </span>
+                            </td>
+                            <td>
+                                <a href="/Property/Details/@p.PropertyId"
+                                   class="btn btn-sm btn-outline-primary">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                <a href="/Property/Edit/@p.PropertyId"
+                                   class="btn btn-sm btn-outline-secondary">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <form method="post" action="/Property/Delete/@p.PropertyId"
+                                      onsubmit="return confirm('Delete this property?');"
+                                      style="display:inline;">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="9" class="text-center py-4 text-muted">
+                                No properties found.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

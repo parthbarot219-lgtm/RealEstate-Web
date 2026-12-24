@@ -1,0 +1,42 @@
+@model List<dynamic>
+@{
+    ViewData["Title"] = "Customer Requirements Report";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <nav aria-label="breadcrumb"><ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="/Report">Reports</a></li>
+        <li class="breadcrumb-item active">Customer Requirements</li>
+    </ol></nav>
+</div>
+<form method="get" class="crm-card mb-3">
+    <div class="crm-card-body py-3">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-4"><label class="form-label">Location</label><input type="text" name="location" class="form-control" value="@ViewBag.Location" placeholder="e.g. Satellite" /></div>
+            <div class="col-md-3"><label class="form-label">Budget Min</label><input type="number" name="budgetMin" class="form-control" value="@ViewBag.BudgetMin" /></div>
+            <div class="col-md-3"><label class="form-label">Budget Max</label><input type="number" name="budgetMax" class="form-control" value="@ViewBag.BudgetMax" /></div>
+            <div class="col-md-2"><button type="submit" class="btn btn-primary w-100">Filter</button></div>
+        </div>
+    </div>
+</form>
+<div class="crm-card">
+    <div class="table-responsive">
+        <table class="crm-table">
+            <thead><tr><th>Customer</th><th>Type</th><th>Location</th><th>BHK</th><th>Budget</th><th>Area</th><th>Furnishing</th><th>Status</th></tr></thead>
+            <tbody>
+                @foreach (var row in Model) {
+                    <tr>
+                        <td><div class="fw-semibold">@row.CustomerName</div><small class="text-muted">@row.Mobile @row.CustomerType</small></td>
+                        <td>@row.PropertyType</td>
+                        <td>@row.Location</td>
+                        <td>@row.BHK</td>
+                        <td><small>₹@((row.BudgetMin/100000)?.ToString("N1"))L–₹@((row.BudgetMax/100000)?.ToString("N1"))L</small></td>
+                        <td>@row.AreaMin–@row.AreaMax sqft</td>
+                        <td>@row.Furnishing</td>
+                        <td><span class="status-badge status-@row.Status?.ToString()?.ToLower()">@row.Status</span></td>
+                    </tr>
+                }
+                @if (!Model.Any()) { <tr><td colspan="8" class="text-center py-4 text-muted">No data.</td></tr> }
+            </tbody>
+        </table>
+    </div>
+</div>

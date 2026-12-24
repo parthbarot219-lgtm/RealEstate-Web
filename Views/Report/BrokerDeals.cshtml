@@ -1,0 +1,45 @@
+@model List<dynamic>
+@{
+    ViewData["Title"] = "Broker Deals Report";
+    var brokers = ViewBag.Brokers as List<dynamic> ?? new();
+}
+<nav aria-label="breadcrumb" class="mb-3"><ol class="breadcrumb mb-0"><li class="breadcrumb-item"><a href="/Report">Reports</a></li><li class="breadcrumb-item active">Broker Deals</li></ol></nav>
+<form method="get" class="crm-card mb-3">
+    <div class="crm-card-body py-3">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label">Broker</label>
+                <select name="brokerId" class="form-select">
+                    <option value="">All Brokers</option>
+                    @foreach (var b in brokers) { <option value="@b.BrokerId" selected="@(ViewBag.BrokerId?.ToString() == b.BrokerId?.ToString() ? "selected" : null)">@b.Name</option> }
+                </select>
+            </div>
+            <div class="col-md-3"><label class="form-label">From</label><input type="date" name="dateFrom" class="form-control" value="@ViewBag.DateFrom?.ToString("yyyy-MM-dd")" /></div>
+            <div class="col-md-3"><label class="form-label">To</label><input type="date" name="dateTo" class="form-control" value="@ViewBag.DateTo?.ToString("yyyy-MM-dd")" /></div>
+            <div class="col-md-2"><button type="submit" class="btn btn-primary w-100">Filter</button></div>
+        </div>
+    </div>
+</form>
+<div class="crm-card">
+    <div class="table-responsive">
+        <table class="crm-table">
+            <thead><tr><th>Deal</th><th>Date</th><th>Broker</th><th>Side</th><th>Customer</th><th>Property</th><th>Commission</th><th>Paid</th><th>Pay Status</th></tr></thead>
+            <tbody>
+                @foreach (var row in Model) {
+                    <tr>
+                        <td>@row.DealCode</td>
+                        <td>@(((DateTime)row.DealDate).ToString("dd MMM"))</td>
+                        <td>@row.BrokerName</td>
+                        <td><span class="badge @(row.ChainSide == "Customer" ? "bg-primary" : "bg-success")">@row.ChainSide</span></td>
+                        <td>@row.CustomerName</td>
+                        <td>@row.PropertyLocation (@row.BHK)</td>
+                        <td class="fw-bold">₹@(((decimal)row.CommissionAmount).ToString("N0"))</td>
+                        <td class="text-success">₹@(((decimal)row.PaidAmount).ToString("N0"))</td>
+                        <td><span class="status-badge status-@row.PayStatus?.ToString()?.ToLower()">@row.PayStatus</span></td>
+                    </tr>
+                }
+                @if (!Model.Any()) { <tr><td colspan="9" class="text-center py-4 text-muted">No data.</td></tr> }
+            </tbody>
+        </table>
+    </div>
+</div>
