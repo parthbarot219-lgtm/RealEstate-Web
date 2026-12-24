@@ -134,21 +134,21 @@
                         <div class="property-price">
                             @if (p.PropertyPurpose == "For Rent")
                             {
-                                <span>@(p.ExpectedRent.HasValue ? $"₹{p.ExpectedRent:N0}" : "On Request")<small>/mo</small></span>
+                                <span>@(p.ExpectedRent.HasValue || !string.IsNullOrWhiteSpace(p.ExpectedRentText) ? p.RentDisplay : "On Request")<small>/mo</small></span>
                             }
                             else if (p.PropertyPurpose == "For Sale & Rent")
                             {
-                                <span>@JayMatajiGroups.Models.PriceHelper.Format(p.ExpectedPrice)</span>
-                                @if (p.ExpectedRent.HasValue)
+                                <span>@p.SalePriceDisplay</span>
+                                @if (p.ExpectedRent.HasValue || !string.IsNullOrWhiteSpace(p.ExpectedRentText))
                                 {
                                     <span class="text-success ms-1" style="font-size:13px;">
-                                        | ₹@p.ExpectedRent?.ToString("N0")/mo
+                                        | @p.RentDisplay/mo
                                     </span>
                                 }
                             }
                             else
                             {
-                                <span>@JayMatajiGroups.Models.PriceHelper.Format(p.ExpectedPrice)</span>
+                                <span>@p.SalePriceDisplay</span>
                             }
                             <small> • @p.BHK</small>
                         </div>
@@ -188,13 +188,21 @@
                         </a>
                         @if (!string.IsNullOrEmpty(p.OwnerWhatsApp))
                         {
-                            var msg = Uri.EscapeDataString(
-                                $"Hello {p.OwnerName}, Regarding your property in {p.Location} " +
-                                $"- {p.PropertyCode}. We have interested buyers.");
-                            <a href="https://wa.me/91@p.OwnerWhatsApp.Replace(" ", "")?text=@msg"
-                               target="_blank" class="btn-whatsapp py-1 px-2 rounded">
-                                <i class="fab fa-whatsapp"></i>
-                            </a>
+                            var msg = $"Hello {p.OwnerName}, Regarding your property in {p.Location} " +
+                                $"- {p.PropertyCode}. We have interested buyers.";
+                            var waLink = WhatsAppHelper.Link(p.OwnerWhatsApp, msg);
+                            if (waLink is not null)
+                            {
+                                <a href="@(waLink)" target="_blank" rel="noopener" class="btn-whatsapp py-1 px-2 rounded">
+                                    <i class="fab fa-whatsapp"></i>
+                                </a>
+                            }
+                            else
+                            {
+                                <button type="button" class="btn-whatsapp py-1 px-2 rounded" disabled title="Invalid mobile number">
+                                    <i class="fab fa-whatsapp"></i>
+                                </button>
+                            }
                         }
                     </div>
                 </div>

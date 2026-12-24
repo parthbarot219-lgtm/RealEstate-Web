@@ -163,30 +163,55 @@
 
 @section Scripts {
 <script>
-var pmtModal = new bootstrap.Modal(document.getElementById('paymentModal'));
+// @@ts-check
+var paymentModalElement = document.getElementById('paymentModal');
+if (!(paymentModalElement instanceof HTMLElement)) throw new Error('Payment modal is missing.');
+var pmtModal = new window.bootstrap.Modal(paymentModalElement);
+
+/** @@param {string} id @@returns {HTMLInputElement} */
+function requiredPaymentInput(id) {
+    var element = document.getElementById(id);
+    if (!(element instanceof HTMLInputElement)) throw new Error('Required payment input is missing: ' + id);
+    return element;
+}
+
+/** @@param {string} id @@returns {HTMLSelectElement} */
+function requiredPaymentSelect(id) {
+    var element = document.getElementById(id);
+    if (!(element instanceof HTMLSelectElement)) throw new Error('Required payment selection is missing: ' + id);
+    return element;
+}
+
+/** @@param {number} brokerageId @@param {number} dealId @@param {number} brokerId @@param {number} pending */
 function recordPayment(brokerageId, dealId, brokerId, pending) {
-    document.getElementById('pmtBrokerageId').value = brokerageId;
-    document.getElementById('pmtDealId').value = dealId;
-    document.getElementById('pmtBrokerId').value = brokerId;
-    document.getElementById('pmtAmount').value = pending;
+    requiredPaymentInput('pmtBrokerageId').value = String(brokerageId);
+    requiredPaymentInput('pmtDealId').value = String(dealId);
+    requiredPaymentInput('pmtBrokerId').value = String(brokerId);
+    requiredPaymentInput('pmtAmount').value = String(pending);
     pmtModal.show();
 }
+/** @@returns {void} */
 function submitPayment() {
     var payload = {
-        brokerageId: parseInt($('#pmtBrokerageId').val()),
-        dealId: parseInt($('#pmtDealId').val()),
-        brokerId: parseInt($('#pmtBrokerId').val()),
-        paymentAmount: parseFloat($('#pmtAmount').val()),
-        paymentDate: $('#pmtDate').val(),
-        paymentMode: $('#pmtMode').val(),
-        transactionRef: $('#pmtRef').val()
+        brokerageId: parseInt(requiredPaymentInput('pmtBrokerageId').value, 10),
+        dealId: parseInt(requiredPaymentInput('pmtDealId').value, 10),
+        brokerId: parseInt(requiredPaymentInput('pmtBrokerId').value, 10),
+        paymentAmount: parseFloat(requiredPaymentInput('pmtAmount').value),
+        paymentDate: requiredPaymentInput('pmtDate').value,
+        paymentMode: requiredPaymentSelect('pmtMode').value,
+        transactionRef: requiredPaymentInput('pmtRef').value
     };
-    $.ajax({
-        url: '/Deal/RecordPayment',
-        type: 'POST',
-        contentType: 'application/json',
-        data: JSON.stringify(payload),
-        success: function() { pmtModal.hide(); location.reload(); }
+    fetch('/Deal/RecordPayment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    }).then(function(response) {
+        if (!response.ok) throw new Error('Payment could not be saved.');
+        pmtModal.hide();
+        location.reload();
+    }).catch(function(error) {
+        console.error('Unable to save broker payment.', error);
+        alert('Payment could not be saved. Please try again.');
     });
 }
 </script>

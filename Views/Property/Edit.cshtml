@@ -114,8 +114,8 @@
                                 <i class="fas fa-rupee-sign text-primary me-1"></i>Selling Price (₹)
                                 <span class="text-danger purpose-sale-required">*</span>
                             </label>
-                            <input asp-for="ExpectedPrice" type="number" step="1"
-                                   class="form-control" placeholder="e.g. 6500000"
+                            <input asp-for="ExpectedPriceText" type="text" maxlength="50"
+                                   class="form-control" placeholder="e.g. 65 Lakh or 6500000"
                                    id="expectedPriceInput" />
                             <div class="text-muted small mt-1" id="salePriceDisplay"></div>
                         </div>
@@ -126,8 +126,8 @@
                                 <i class="fas fa-key text-success me-1"></i>Monthly Rent (₹)
                                 <span class="text-danger purpose-rental-required">*</span>
                             </label>
-                            <input asp-for="ExpectedRent" type="number" step="1"
-                                   class="form-control" placeholder="e.g. 25000"
+                            <input asp-for="ExpectedRentText" type="text" maxlength="50"
+                                   class="form-control" placeholder="e.g. 25k or 25000"
                                    id="expectedRentInput" />
                         </div>
 
@@ -135,8 +135,8 @@
                             <label class="form-label">
                                 <i class="fas fa-shield-alt text-success me-1"></i>Security Deposit (₹)
                             </label>
-                            <input asp-for="SecurityDeposit" type="number" step="1"
-                                   class="form-control" placeholder="e.g. 100000" />
+                            <input asp-for="SecurityDepositText" type="text" maxlength="50"
+                                   class="form-control" placeholder="e.g. 1 Lakh or 100000" />
                         </div>
 
                         <div class="col-md-4 purpose-rental" style="display:@(showRental ? "block" : "none")">
@@ -148,6 +148,11 @@
                                 @foreach (var d in new[] { "11 Months","1 Year","2 Years","3 Years","Long Term" })
                                 { <option value="@d">@d</option> }
                             </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label asp-for="MaintenanceChargesText" class="form-label">Maintenance Charges (₹)</label>
+                            <input asp-for="MaintenanceChargesText" type="text" maxlength="50" class="form-control" placeholder="e.g. 2k per month" />
                         </div>
 
                         <!-- Common fields -->

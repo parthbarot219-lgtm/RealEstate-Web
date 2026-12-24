@@ -2,6 +2,8 @@
 @{
     ViewData["Title"] = "Matching Results";
     var req = ViewBag.Requirement as dynamic;
+    var customerWhatsApp = req?.WhatsApp as string ?? req?.Mobile as string;
+    var bulkShareEnabled = WhatsAppHelper.Link(customerWhatsApp) is not null;
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -12,7 +14,7 @@
         </ol>
     </nav>
     <div>
-        <button class="btn btn-sm btn-success" onclick="shareSelectedViaWhatsApp()">
+        <button class="btn btn-sm btn-success" onclick="shareSelectedViaWhatsApp()" @(!bulkShareEnabled ? "disabled" : null) title="@(!bulkShareEnabled ? "Invalid mobile number" : null)">
             <i class="fab fa-whatsapp me-1"></i>Share Selected
         </button>
     </div>
@@ -28,7 +30,7 @@
             <div class="col-auto text-muted">|</div>
             <div class="col-auto"><strong>BHK:</strong> @req?.BHK</div>
             <div class="col-auto text-muted">|</div>
-            <div class="col-auto"><strong>Budget:</strong> ₹@((req?.BudgetMin/100000)?.ToString("N1"))L – ₹@((req?.BudgetMax/100000)?.ToString("N1"))L</div>
+            <div class="col-auto"><strong>Budget:</strong> @req?.BudgetMinDisplay – @req?.BudgetMaxDisplay</div>
             <div class="col-auto text-muted">|</div>
             <div class="col-auto"><strong>Furnishing:</strong> @req?.Furnishing</div>
         </div>
@@ -52,13 +54,14 @@
                     $"📍 Location: {p.Location}\n" +
                     $"🏢 Config: {p.PropertyType} | {p.BHK}\n" +
                     $"📐 Carpet Area: {p.CarpetArea} sqft\n" +
-                    $"💰 Price: ₹{p.ExpectedPrice?.ToString("N0")}\n" +
+                    $"💰 Price: {p.PriceDisplay}\n" +
                     $"🛋️ Furnishing: {p.Furnishing}\n" +
                     $"🧭 Facing: {p.Facing}\n" +
                     $"✅ Match: {result.MatchPercent}%\n\n" +
                     $"🔗 Property Profile: {profileUrl}\n\n" +
                     $"Regards,\nJAY MATAJI GROUPS";
-        var waNumber = req?.WhatsApp ?? req?.Mobile;
+        var waNumber = customerWhatsApp;
+        var waLink = WhatsAppHelper.Link(waNumber, waMsg);
 
         <div class="col-lg-6">
             <div class="crm-card">
@@ -82,7 +85,7 @@
                                     <span class="badge bg-light text-dark border me-1">@p.PropertyCode</span>
                                     <span class="availability-badge @p.Availability?.ToLower()">@p.Availability</span>
                                 </div>
-                                <div class="fw-bold" style="color:var(--primary);font-size:18px;">₹@((p.ExpectedPrice/100000)?.ToString("N1"))L</div>
+                                <div class="fw-bold" style="color:var(--primary);font-size:18px;">@p.PriceDisplay</div>
                             </div>
                             <div class="mt-1 fw-semibold">@p.Location</div>
                             <div class="text-muted small mb-2">@p.Address</div>
@@ -118,11 +121,15 @@
                                 <a href="/Property/Details/@p.PropertyId" class="btn btn-sm btn-outline-primary"><i class="fas fa-eye me-1"></i>View</a>
                                 <a href="/Property/Share/@p.PropertyId?phone=@Uri.EscapeDataString(waNumber ?? "")" class="btn btn-sm btn-outline-secondary" target="_blank"><i class="fas fa-share-alt me-1"></i>Profile</a>
                                 <a href="/Property/SharePdf/@p.PropertyId" class="btn btn-sm btn-outline-danger" target="_blank"><i class="fas fa-file-pdf me-1"></i>PDF</a>
-                                <a href="javascript:void(0)"
-                                   onclick="sendWhatsApp('@Uri.EscapeDataString(waMsg)', '@waNumber')"
-                                   class="btn-whatsapp py-1 px-3">
-                                    <i class="fab fa-whatsapp"></i> Send
-                                </a>
+                                @if (waLink is not null) {
+                                    <a href="@(waLink)" target="_blank" rel="noopener" class="btn-whatsapp py-1 px-3">
+                                        <i class="fab fa-whatsapp"></i> Send
+                                    </a>
+                                } else {
+                                    <button type="button" class="btn-whatsapp py-1 px-3" disabled title="Invalid mobile number">
+                                        <i class="fab fa-whatsapp"></i> Send
+                                    </button>
+                                }
                             </div>
                         </div>
                     </div>
@@ -143,26 +150,16 @@
 
 @section Scripts {
 <script>
+// @@ts-check
 // Sanitise phone: strip all non-digits, prepend 91 if needed
+/** @@param {string|null} raw @@returns {string|null} */
 function sanitisePhone(raw) {
     if (!raw) return null;
     var digits = String(raw).replace(/\D/g, '');
+    if (digits.length === 11 && digits.charAt(0) === '0') digits = digits.slice(1);
     if (digits.length === 10) digits = '91' + digits;
-    else if (digits.charAt(0) === '0' && digits.length === 11) digits = '91' + digits.slice(1);
-    if (digits.length < 10) return null;
+    if (!/^91[6-9]\d{9}$/.test(digits)) return null;
     return digits;
-}
-
-// Open WhatsApp for a single property card
-function sendWhatsApp(encodedMsg, rawNumber) {
-    var phone = sanitisePhone(rawNumber);
-    if (!phone) {
-        alert('Customer WhatsApp number is missing or invalid. Please update the customer record first.');
-        return;
-    }
-    var msg = decodeURIComponent(String(encodedMsg));
-    var url = 'https://wa.me/' + phone + '?text=' + encodeURIComponent(msg);
-    window.open(url, '_blank');
 }
 
 // Bulk share selected properties
@@ -170,7 +167,8 @@ function shareSelectedViaWhatsApp() {
     var selected = document.querySelectorAll('.property-select:checked');
     if (selected.length === 0) { alert('Please select at least one property.'); return; }
 
-    var firstInput = selected[0];
+    var firstInput = selected.item(0);
+    if (!(firstInput instanceof HTMLElement)) return;
     var phone = sanitisePhone(firstInput.getAttribute('data-wa-number') || '');
     if (!phone) {
         alert('Customer WhatsApp number is missing or invalid. Please update the customer record first.');
@@ -184,7 +182,7 @@ function shareSelectedViaWhatsApp() {
     }
 
     var url = 'https://wa.me/' + phone + '?text=' + encodeURIComponent(msg);
-    window.open(url, '_blank');
+    window.open(url, '_blank', 'noopener,noreferrer');
 }
 </script>
 }

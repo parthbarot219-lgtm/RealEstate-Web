@@ -13,7 +13,7 @@
                         <td><span class="badge bg-light text-dark border">@row.PropertyCode</span></td>
                         <td>@row.Location</td><td>@row.PropertyType</td><td>@row.BHK</td>
                         <td>@row.CarpetArea sqft</td>
-                        <td class="fw-bold">₹@((row.ExpectedPrice/100000)?.ToString("N1"))L</td>
+                        <td class="fw-bold">@(string.IsNullOrWhiteSpace((string?)row.ExpectedPriceText) ? JayMatajiGroups.Models.PriceHelper.Format((decimal?)row.ExpectedPrice) : (string?)row.ExpectedPriceText)</td>
                         <td>@row.Furnishing</td>
                         <td><span class="availability-badge @row.Availability?.ToString()?.ToLower()">@row.Availability</span></td>
                         <td><small>@(((DateTime)row.DateAdded).ToString("dd MMM yyyy"))</small></td>

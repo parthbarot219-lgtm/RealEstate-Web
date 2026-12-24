@@ -1,6 +1,7 @@
 using ClosedXML.Excel;
 using Dapper;
 using JayMatajiGroups.Data;
+using JayMatajiGroups.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -14,20 +15,24 @@ namespace JayMatajiGroups.Controllers
 
         public IActionResult Index() => View();
 
-        public async Task<IActionResult> CustomerRequirements(string? location, decimal? budgetMin, decimal? budgetMax)
+        public async Task<IActionResult> CustomerRequirements(string? location, string? budgetMin, string? budgetMax)
         {
+            var warnings = new List<string>();
+            var budgetMinValue = PriceParser.Parse(budgetMin, "Budget Min", warnings, 9_999_999_999_999.99m);
+            var budgetMaxValue = PriceParser.Parse(budgetMax, "Budget Max", warnings, 9_999_999_999_999.99m);
+            TempData["Warning"] = PriceParser.WarningMessage(warnings);
             using var conn = _db.CreateConnection();
             var data = await conn.QueryAsync(
                 @"SELECT c.FullName AS CustomerName, c.Mobile, c.CustomerType,
                          cr.Location, cr.PropertyType, cr.BHK, cr.BudgetMin, cr.BudgetMax,
-                         cr.AreaMin, cr.AreaMax, cr.Furnishing, cr.Status, cr.CreatedAt
+                         cr.BudgetMinText, cr.BudgetMaxText, cr.AreaMin, cr.AreaMax, cr.Furnishing, cr.Status, cr.CreatedAt
                   FROM CustomerRequirements cr
                   INNER JOIN Customers c ON cr.CustomerId = c.CustomerId
                   WHERE (@Location IS NULL OR cr.Location LIKE '%' + @Location + '%')
                   AND (@BudgetMin IS NULL OR cr.BudgetMax >= @BudgetMin)
                   AND (@BudgetMax IS NULL OR cr.BudgetMin <= @BudgetMax)
                   ORDER BY cr.CreatedAt DESC",
-                new { Location = location, BudgetMin = budgetMin, BudgetMax = budgetMax });
+                new { Location = location, BudgetMin = budgetMinValue, BudgetMax = budgetMaxValue });
             ViewBag.Location = location; ViewBag.BudgetMin = budgetMin; ViewBag.BudgetMax = budgetMax;
             return View(data.ToList());
         }
@@ -72,7 +77,7 @@ namespace JayMatajiGroups.Controllers
             using var conn = _db.CreateConnection();
             var data = await conn.QueryAsync(
                 @"SELECT p.PropertyCode, p.Location, p.PropertyType, p.BHK, p.CarpetArea,
-                         p.ExpectedPrice, p.Facing, p.Floor, p.Furnishing, p.Availability, p.DateAdded
+                         p.ExpectedPrice, p.ExpectedPriceText, p.Facing, p.Floor, p.Furnishing, p.Availability, p.DateAdded
                   FROM Properties p WHERE p.IsApproved = 1
                   ORDER BY p.Availability, p.DateAdded DESC");
             return View(data.ToList());

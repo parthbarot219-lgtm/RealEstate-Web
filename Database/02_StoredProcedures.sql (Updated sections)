@@ -1,0 +1,214 @@
+-- Update sp_InsertCustomer to include text parameters
+CREATE OR ALTER PROCEDURE sp_InsertCustomer
+    @FullName NVARCHAR(200), @Mobile NVARCHAR(20), @WhatsApp NVARCHAR(20),
+    @Email NVARCHAR(200), @CustomerType NVARCHAR(20), @PreferredLocation NVARCHAR(500),
+    @BudgetMin DECIMAL(15,2), @BudgetMax DECIMAL(15,2), @BudgetMinText NVARCHAR(50), @BudgetMaxText NVARCHAR(50),
+    @PropertyType NVARCHAR(100), @BHK NVARCHAR(50), @AreaRequirement NVARCHAR(100), @Furnishing NVARCHAR(50),
+    @Purpose NVARCHAR(200), @SpecialRequirements NVARCHAR(1000),
+    @LeadSource NVARCHAR(100), @FollowUpDate DATE, @Status NVARCHAR(50),
+    @AssignedBrokerId INT, @IsDirectCustomer BIT, @Notes NVARCHAR(1000)
+AS
+BEGIN
+    INSERT INTO Customers (FullName, Mobile, WhatsApp, Email, CustomerType, PreferredLocation,
+        BudgetMin, BudgetMax, BudgetMinText, BudgetMaxText, PropertyType, BHK, AreaRequirement, Furnishing, Purpose,
+        SpecialRequirements, LeadSource, FollowUpDate, Status, AssignedBrokerId, IsDirectCustomer, Notes)
+    VALUES (@FullName, @Mobile, @WhatsApp, @Email, @CustomerType, @PreferredLocation,
+        @BudgetMin, @BudgetMax, @BudgetMinText, @BudgetMaxText, @PropertyType, @BHK, @AreaRequirement, @Furnishing, @Purpose,
+        @SpecialRequirements, @LeadSource, @FollowUpDate, @Status, @AssignedBrokerId, @IsDirectCustomer, @Notes);
+
+    DECLARE @NewId INT = SCOPE_IDENTITY();
+
+    INSERT INTO ActivityLogs (ActivityType, Description, EntityType, EntityId)
+    VALUES ('Customer Added', 'New customer added: ' + @FullName, 'Customer', @NewId);
+
+    SELECT @NewId AS NewCustomerId;
+END
+GO
+
+CREATE OR ALTER PROCEDURE sp_UpdateCustomer
+    @CustomerId INT,
+    @FullName NVARCHAR(200), @Mobile NVARCHAR(20), @WhatsApp NVARCHAR(20),
+    @Email NVARCHAR(200), @CustomerType NVARCHAR(20), @PreferredLocation NVARCHAR(500),
+    @BudgetMin DECIMAL(15,2), @BudgetMax DECIMAL(15,2), @BudgetMinText NVARCHAR(50), @BudgetMaxText NVARCHAR(50),
+    @PropertyType NVARCHAR(100), @BHK NVARCHAR(50), @AreaRequirement NVARCHAR(100), @Furnishing NVARCHAR(50),
+    @Purpose NVARCHAR(200), @SpecialRequirements NVARCHAR(1000),
+    @LeadSource NVARCHAR(100), @FollowUpDate DATE, @Status NVARCHAR(50),
+    @AssignedBrokerId INT, @IsDirectCustomer BIT, @Notes NVARCHAR(1000)
+AS
+BEGIN
+    UPDATE Customers SET
+        FullName = @FullName, Mobile = @Mobile, WhatsApp = @WhatsApp,
+        Email = @Email, CustomerType = @CustomerType, PreferredLocation = @PreferredLocation,
+        BudgetMin = @BudgetMin, BudgetMax = @BudgetMax, BudgetMinText = @BudgetMinText, BudgetMaxText = @BudgetMaxText,
+        PropertyType = @PropertyType, BHK = @BHK, AreaRequirement = @AreaRequirement, Furnishing = @Furnishing,
+        Purpose = @Purpose, SpecialRequirements = @SpecialRequirements,
+        LeadSource = @LeadSource, FollowUpDate = @FollowUpDate, Status = @Status,
+        AssignedBrokerId = @AssignedBrokerId, IsDirectCustomer = @IsDirectCustomer,
+        Notes = @Notes, UpdatedAt = GETDATE()
+    WHERE CustomerId = @CustomerId;
+
+    INSERT INTO ActivityLogs (ActivityType, Description, EntityType, EntityId)
+    VALUES ('Customer Updated', 'Customer updated: ' + @FullName, 'Customer', @CustomerId);
+END
+GO
+
+-- Update requirement SPs
+CREATE OR ALTER PROCEDURE sp_InsertRequirement
+    @CustomerId INT, @Location NVARCHAR(500), @PropertyType NVARCHAR(100),
+    @BudgetMin DECIMAL(15,2), @BudgetMax DECIMAL(15,2), @BudgetMinText NVARCHAR(50), @BudgetMaxText NVARCHAR(50),
+    @AreaMin DECIMAL(10,2), @AreaMax DECIMAL(10,2),
+    @BHK NVARCHAR(50), @Facing NVARCHAR(50), @FloorPreference NVARCHAR(100),
+    @Furnishing NVARCHAR(50), @OtherRequirements NVARCHAR(1000)
+AS
+BEGIN
+    INSERT INTO CustomerRequirements (CustomerId, Location, PropertyType, BudgetMin, BudgetMax, BudgetMinText, BudgetMaxText,
+        AreaMin, AreaMax, BHK, Facing, FloorPreference, Furnishing, OtherRequirements)
+    VALUES (@CustomerId, @Location, @PropertyType, @BudgetMin, @BudgetMax, @BudgetMinText, @BudgetMaxText,
+        @AreaMin, @AreaMax, @BHK, @Facing, @FloorPreference, @Furnishing, @OtherRequirements);
+
+    SELECT SCOPE_IDENTITY() AS NewRequirementId;
+END
+GO
+
+CREATE OR ALTER PROCEDURE sp_UpdateRequirement
+    @RequirementId INT, @Location NVARCHAR(500), @PropertyType NVARCHAR(100),
+    @BudgetMin DECIMAL(15,2), @BudgetMax DECIMAL(15,2), @BudgetMinText NVARCHAR(50), @BudgetMaxText NVARCHAR(50),
+    @AreaMin DECIMAL(10,2), @AreaMax DECIMAL(10,2),
+    @BHK NVARCHAR(50), @Facing NVARCHAR(50), @FloorPreference NVARCHAR(100),
+    @Furnishing NVARCHAR(50), @OtherRequirements NVARCHAR(1000), @Status NVARCHAR(20)
+AS
+BEGIN
+    UPDATE CustomerRequirements SET
+        Location = @Location, PropertyType = @PropertyType,
+        BudgetMin = @BudgetMin, BudgetMax = @BudgetMax, BudgetMinText = @BudgetMinText, BudgetMaxText = @BudgetMaxText,
+        AreaMin = @AreaMin, AreaMax = @AreaMax,
+        BHK = @BHK, Facing = @Facing, FloorPreference = @FloorPreference,
+        Furnishing = @Furnishing, OtherRequirements = @OtherRequirements,
+        Status = @Status, UpdatedAt = GETDATE()
+    WHERE RequirementId = @RequirementId;
+END
+GO
+
+-- Update property SPs
+CREATE OR ALTER PROCEDURE sp_InsertProperty
+    @OwnerName NVARCHAR(200), @OwnerMobile NVARCHAR(20), @OwnerWhatsApp NVARCHAR(20),
+    @OwnerEmail NVARCHAR(200), @Location NVARCHAR(500), @Address NVARCHAR(1000),
+    @PropertyType NVARCHAR(100), @BHK NVARCHAR(50), @CarpetArea DECIMAL(10,2),
+    @BuiltUpArea DECIMAL(10,2), @ExpectedPrice DECIMAL(15,2), @ExpectedPriceText NVARCHAR(50),
+    @MaintenanceCharges DECIMAL(15,2), @MaintenanceChargesText NVARCHAR(50),
+    @IsRental BIT, @ExpectedRent DECIMAL(10,2), @ExpectedRentText NVARCHAR(50),
+    @SecurityDeposit DECIMAL(15,2), @SecurityDepositText NVARCHAR(50),
+    @Facing NVARCHAR(50), @Floor NVARCHAR(50), @TotalFloors INT, @Furnishing NVARCHAR(50), @ParkingType NVARCHAR(50),
+    @AgeOfProperty INT, @VideoLink NVARCHAR(500), @Description NVARCHAR(2000),
+    @Availability NVARCHAR(20), @IsDirectOwner BIT, @AssignedBrokerId INT
+AS
+BEGIN
+    INSERT INTO Properties (OwnerName, OwnerMobile, OwnerWhatsApp, OwnerEmail, Location, Address,
+        PropertyType, BHK, CarpetArea, BuiltUpArea, ExpectedPrice, ExpectedPriceText,
+        MaintenanceCharges, MaintenanceChargesText, IsRental, ExpectedRent, ExpectedRentText,
+        SecurityDeposit, SecurityDepositText, Facing, Floor, TotalFloors, Furnishing, ParkingType,
+        AgeOfProperty, VideoLink, Description, Availability, IsDirectOwner, AssignedBrokerId, IsApproved)
+    VALUES (@OwnerName, @OwnerMobile, @OwnerWhatsApp, @OwnerEmail, @Location, @Address,
+        @PropertyType, @BHK, @CarpetArea, @BuiltUpArea, @ExpectedPrice, @ExpectedPriceText,
+        @MaintenanceCharges, @MaintenanceChargesText, @IsRental, @ExpectedRent, @ExpectedRentText,
+        @SecurityDeposit, @SecurityDepositText, @Facing, @Floor, @TotalFloors, @Furnishing, @ParkingType,
+        @AgeOfProperty, @VideoLink, @Description, @Availability, @IsDirectOwner, @AssignedBrokerId, 1);
+
+    DECLARE @NewId INT = SCOPE_IDENTITY();
+
+    INSERT INTO ActivityLogs (ActivityType, Description, EntityType, EntityId)
+    VALUES ('Property Added', 'New property added in ' + @Location, 'Property', @NewId);
+
+    SELECT @NewId AS NewPropertyId;
+END
+GO
+
+CREATE OR ALTER PROCEDURE sp_UpdateProperty
+    @PropertyId INT,
+    @OwnerName NVARCHAR(200), @OwnerMobile NVARCHAR(20), @OwnerWhatsApp NVARCHAR(20),
+    @OwnerEmail NVARCHAR(200), @Location NVARCHAR(500), @Address NVARCHAR(1000),
+    @PropertyType NVARCHAR(100), @BHK NVARCHAR(50), @CarpetArea DECIMAL(10,2),
+    @BuiltUpArea DECIMAL(10,2), @ExpectedPrice DECIMAL(15,2), @ExpectedPriceText NVARCHAR(50),
+    @MaintenanceCharges DECIMAL(15,2), @MaintenanceChargesText NVARCHAR(50),
+    @IsRental BIT, @ExpectedRent DECIMAL(10,2), @ExpectedRentText NVARCHAR(50),
+    @SecurityDeposit DECIMAL(15,2), @SecurityDepositText NVARCHAR(50),
+    @Facing NVARCHAR(50), @Floor NVARCHAR(50), @TotalFloors INT, @Furnishing NVARCHAR(50), @ParkingType NVARCHAR(50),
+    @AgeOfProperty INT, @VideoLink NVARCHAR(500), @Description NVARCHAR(2000),
+    @Availability NVARCHAR(20), @IsDirectOwner BIT, @AssignedBrokerId INT
+AS
+BEGIN
+    UPDATE Properties SET
+        OwnerName = @OwnerName, OwnerMobile = @OwnerMobile, OwnerWhatsApp = @OwnerWhatsApp,
+        OwnerEmail = @OwnerEmail, Location = @Location, Address = @Address,
+        PropertyType = @PropertyType, BHK = @BHK, CarpetArea = @CarpetArea,
+        BuiltUpArea = @BuiltUpArea, ExpectedPrice = @ExpectedPrice, ExpectedPriceText = @ExpectedPriceText,
+        MaintenanceCharges = @MaintenanceCharges, MaintenanceChargesText = @MaintenanceChargesText,
+        IsRental = @IsRental, ExpectedRent = @ExpectedRent, ExpectedRentText = @ExpectedRentText,
+        SecurityDeposit = @SecurityDeposit, SecurityDepositText = @SecurityDepositText,
+        Facing = @Facing, Floor = @Floor, TotalFloors = @TotalFloors, Furnishing = @Furnishing, ParkingType = @ParkingType,
+        AgeOfProperty = @AgeOfProperty, VideoLink = @VideoLink, Description = @Description,
+        Availability = @Availability, IsDirectOwner = @IsDirectOwner,
+        AssignedBrokerId = @AssignedBrokerId, UpdatedAt = GETDATE()
+    WHERE PropertyId = @PropertyId;
+
+    INSERT INTO ActivityLogs (ActivityType, Description, EntityType, EntityId)
+    VALUES ('Property Updated', 'Property updated: ' + CAST(@PropertyId AS NVARCHAR), 'Property', @PropertyId);
+END
+GO
+
+-- Update enquiry SPs
+CREATE OR ALTER PROCEDURE sp_InsertCustomerEnquiry
+    @FullName NVARCHAR(200), @Mobile NVARCHAR(20), @WhatsApp NVARCHAR(20),
+    @Email NVARCHAR(200), @Purpose NVARCHAR(20), @PropertyType NVARCHAR(100),
+    @PreferredLocation NVARCHAR(500), @BudgetFrom DECIMAL(15,2), @BudgetTo DECIMAL(15,2),
+    @BudgetFromText NVARCHAR(50), @BudgetToText NVARCHAR(50),
+    @BHK NVARCHAR(50), @AreaRequired NVARCHAR(100), @Furnishing NVARCHAR(50),
+    @Facing NVARCHAR(50), @AdditionalRequirements NVARCHAR(1000),
+    @PreferredContactTime NVARCHAR(100), @IPAddress NVARCHAR(50)
+AS
+BEGIN
+    INSERT INTO CustomerEnquiries (FullName, Mobile, WhatsApp, Email, Purpose, PropertyType,
+        PreferredLocation, BudgetFrom, BudgetTo, BudgetFromText, BudgetToText, BHK, AreaRequired, Furnishing, Facing,
+        AdditionalRequirements, PreferredContactTime, IPAddress)
+    VALUES (@FullName, @Mobile, @WhatsApp, @Email, @Purpose, @PropertyType,
+        @PreferredLocation, @BudgetFrom, @BudgetTo, @BudgetFromText, @BudgetToText, @BHK, @AreaRequired, @Furnishing, @Facing,
+        @AdditionalRequirements, @PreferredContactTime, @IPAddress);
+
+    DECLARE @NewId INT = SCOPE_IDENTITY();
+
+    INSERT INTO ActivityLogs (ActivityType, Description, EntityType, EntityId)
+    VALUES ('Enquiry Received', 'New customer enquiry from ' + @FullName, 'CustomerEnquiry', @NewId);
+
+    SELECT @NewId AS NewEnquiryId;
+END
+GO
+
+CREATE OR ALTER PROCEDURE sp_InsertPropertyEnquiry
+    @SubmitterName NVARCHAR(200), @Mobile NVARCHAR(20), @WhatsApp NVARCHAR(20),
+    @Email NVARCHAR(200), @SubmitterType NVARCHAR(20), @PropertyType NVARCHAR(100),
+    @Location NVARCHAR(500), @Address NVARCHAR(1000), @BHK NVARCHAR(50),
+    @CarpetArea DECIMAL(10,2), @BuiltUpArea DECIMAL(10,2), @ExpectedPrice DECIMAL(15,2), @ExpectedPriceText NVARCHAR(50),
+    @IsRental BIT, @ExpectedRent DECIMAL(10,2), @ExpectedRentText NVARCHAR(50),
+    @MaintenanceCharges DECIMAL(10,2), @MaintenanceChargesText NVARCHAR(50),
+    @Facing NVARCHAR(50), @Floor NVARCHAR(50),
+    @Furnishing NVARCHAR(50), @VideoLink NVARCHAR(500), @Description NVARCHAR(2000),
+    @BrokerChainDetails NVARCHAR(1000), @IPAddress NVARCHAR(50)
+AS
+BEGIN
+    INSERT INTO PropertyEnquiries (SubmitterName, Mobile, WhatsApp, Email, SubmitterType,
+        PropertyType, Location, Address, BHK, CarpetArea, BuiltUpArea, ExpectedPrice, ExpectedPriceText,
+        IsRental, ExpectedRent, ExpectedRentText, MaintenanceCharges, MaintenanceChargesText,
+        Facing, Floor, Furnishing, VideoLink, Description, BrokerChainDetails, IPAddress)
+    VALUES (@SubmitterName, @Mobile, @WhatsApp, @Email, @SubmitterType,
+        @PropertyType, @Location, @Address, @BHK, @CarpetArea, @BuiltUpArea, @ExpectedPrice, @ExpectedPriceText,
+        @IsRental, @ExpectedRent, @ExpectedRentText, @MaintenanceCharges, @MaintenanceChargesText,
+        @Facing, @Floor, @Furnishing, @VideoLink, @Description, @BrokerChainDetails, @IPAddress);
+
+    DECLARE @NewId INT = SCOPE_IDENTITY();
+
+    INSERT INTO ActivityLogs (ActivityType, Description, EntityType, EntityId)
+    VALUES ('Property Enquiry Received', 'New property enquiry from ' + @SubmitterName, 'PropertyEnquiry', @NewId);
+
+    SELECT @NewId AS NewEnquiryId;
+END
+GO

@@ -30,7 +30,11 @@ namespace JayMatajiGroups.Models
         [Required] public string CustomerType { get; set; } = "Buyer";
         public string? PreferredLocation { get; set; }
         public decimal? BudgetMin { get; set; }
+        [StringLength(50)] public string? BudgetMinText { get; set; }
         public decimal? BudgetMax { get; set; }
+        [StringLength(50)] public string? BudgetMaxText { get; set; }
+        public string BudgetMinDisplay => !string.IsNullOrWhiteSpace(BudgetMinText) ? BudgetMinText : BudgetMin.HasValue ? $"₹{BudgetMin:N0}" : "";
+        public string BudgetMaxDisplay => !string.IsNullOrWhiteSpace(BudgetMaxText) ? BudgetMaxText : BudgetMax.HasValue ? $"₹{BudgetMax:N0}" : "";
         public string? PropertyType { get; set; }
         public string? BHK { get; set; }
         public string? AreaRequirement { get; set; }
@@ -59,7 +63,11 @@ namespace JayMatajiGroups.Models
         [Required] public string Location { get; set; } = "";
         public string? PropertyType { get; set; }
         public decimal? BudgetMin { get; set; }
+        [StringLength(50)] public string? BudgetMinText { get; set; }
         public decimal? BudgetMax { get; set; }
+        [StringLength(50)] public string? BudgetMaxText { get; set; }
+        public string BudgetMinDisplay => !string.IsNullOrWhiteSpace(BudgetMinText) ? BudgetMinText : BudgetMin.HasValue ? $"₹{BudgetMin:N0}" : "";
+        public string BudgetMaxDisplay => !string.IsNullOrWhiteSpace(BudgetMaxText) ? BudgetMaxText : BudgetMax.HasValue ? $"₹{BudgetMax:N0}" : "";
         public decimal? AreaMin { get; set; }
         public decimal? AreaMax { get; set; }
         public string? BHK { get; set; }
@@ -102,15 +110,23 @@ namespace JayMatajiGroups.Models
 
         // Sale fields
         public decimal? ExpectedPrice { get; set; }
+        [StringLength(50)] public string? ExpectedPriceText { get; set; }
+        public string SalePriceDisplay => !string.IsNullOrWhiteSpace(ExpectedPriceText) ? ExpectedPriceText : PriceHelper.Format(ExpectedPrice);
         public string? PriceUnit { get; set; } = "Direct";     // Direct | Lakh | Crore | Thousand
         public string? PriceType { get; set; } = "Total";      // Total | PerSqft | PerSqYard | PerSqMeter
         public bool PriceNegotiable { get; set; }
         public decimal? MaintenanceCharges { get; set; }
+        [StringLength(50)] public string? MaintenanceChargesText { get; set; }
+        public string MaintenanceDisplay => !string.IsNullOrWhiteSpace(MaintenanceChargesText) ? MaintenanceChargesText : MaintenanceCharges.HasValue ? $"₹{MaintenanceCharges:N0}" : "";
 
         // Rental fields
         public bool IsRental { get; set; }
         public decimal? ExpectedRent { get; set; }
+        [StringLength(50)] public string? ExpectedRentText { get; set; }
+        public string RentDisplay => !string.IsNullOrWhiteSpace(ExpectedRentText) ? ExpectedRentText : ExpectedRent.HasValue ? $"₹{ExpectedRent:N0}" : "";
         public decimal? SecurityDeposit { get; set; }
+        [StringLength(50)] public string? SecurityDepositText { get; set; }
+        public string DepositDisplay => !string.IsNullOrWhiteSpace(SecurityDepositText) ? SecurityDepositText : SecurityDeposit.HasValue ? $"₹{SecurityDeposit:N0}" : "";
         public string? LeaseDuration { get; set; }
 
         public string? Facing { get; set; }
@@ -137,14 +153,15 @@ namespace JayMatajiGroups.Models
         {
             get
             {
-                return PropertyPurpose switch
-                {
-                    "For Rent" => ExpectedRent.HasValue ? $"₹{ExpectedRent:N0}/mo" : "Price on Request",
-                    "For Sale & Rent" =>
-                        (ExpectedPrice.HasValue ? PriceHelper.Format(ExpectedPrice) : "")
-                        + (ExpectedRent.HasValue ? $" | ₹{ExpectedRent:N0}/mo" : ""),
-                    _ => PriceHelper.Format(ExpectedPrice)
-                };
+                if (PropertyPurpose == "For Rent")
+                    return !string.IsNullOrWhiteSpace(RentDisplay) ? $"{RentDisplay}/mo" : "Price on Request";
+                if (PropertyPurpose != "For Sale & Rent") return SalePriceDisplay;
+
+                var hasSalePrice = ExpectedPrice.HasValue || !string.IsNullOrWhiteSpace(ExpectedPriceText);
+                var hasRentPrice = ExpectedRent.HasValue || !string.IsNullOrWhiteSpace(ExpectedRentText);
+                if (hasSalePrice && hasRentPrice) return $"{SalePriceDisplay} | {RentDisplay}/mo";
+                if (hasSalePrice) return SalePriceDisplay;
+                return hasRentPrice ? $"{RentDisplay}/mo" : "Price on Request";
             }
         }
     }
@@ -348,7 +365,11 @@ namespace JayMatajiGroups.Models
         public string? PropertyType { get; set; }
         public string? PreferredLocation { get; set; }
         public decimal? BudgetFrom { get; set; }
+        [StringLength(50)] public string? BudgetFromText { get; set; }
         public decimal? BudgetTo { get; set; }
+        [StringLength(50)] public string? BudgetToText { get; set; }
+        public string BudgetFromDisplay => !string.IsNullOrWhiteSpace(BudgetFromText) ? BudgetFromText : BudgetFrom.HasValue ? $"₹{BudgetFrom:N0}" : "";
+        public string BudgetToDisplay => !string.IsNullOrWhiteSpace(BudgetToText) ? BudgetToText : BudgetTo.HasValue ? $"₹{BudgetTo:N0}" : "";
         public string? BHK { get; set; }
         public string? AreaRequired { get; set; }
         public string? Furnishing { get; set; }
@@ -387,16 +408,20 @@ namespace JayMatajiGroups.Models
         [Range(typeof(decimal), "0", "99999999.99", ErrorMessage = "Plot area must be between 0 and 99,999,999.99.")]
         public decimal? PlotArea { get; set; }
         public string? AreaUnit { get; set; } = "Sqft";
-        [Range(typeof(decimal), "0", "9999999999999.99", ErrorMessage = "Expected price must be between 0 and 9,999,999,999,999.99.")]
+        [Required] public string PropertyPurpose { get; set; } = "For Sale";
         public decimal? ExpectedPrice { get; set; }
+        [StringLength(50)] public string? ExpectedPriceText { get; set; }
+        public string SalePriceDisplay => !string.IsNullOrWhiteSpace(ExpectedPriceText) ? ExpectedPriceText : PriceHelper.Format(ExpectedPrice);
         public string? PriceUnit { get; set; } = "Direct";
         public string? PriceType { get; set; } = "Total";
         public bool PriceNegotiable { get; set; }
-        [Range(typeof(decimal), "0", "99999999.99", ErrorMessage = "Maintenance charges must be between 0 and 99,999,999.99.")]
         public decimal? MaintenanceCharges { get; set; }
+        [StringLength(50)] public string? MaintenanceChargesText { get; set; }
+        public string MaintenanceDisplay => !string.IsNullOrWhiteSpace(MaintenanceChargesText) ? MaintenanceChargesText : MaintenanceCharges.HasValue ? $"₹{MaintenanceCharges:N0}" : "";
         public bool IsRental { get; set; }
-        [Range(typeof(decimal), "0", "99999999.99", ErrorMessage = "Expected rent must be between 0 and 99,999,999.99.")]
         public decimal? ExpectedRent { get; set; }
+        [StringLength(50)] public string? ExpectedRentText { get; set; }
+        public string RentDisplay => !string.IsNullOrWhiteSpace(ExpectedRentText) ? ExpectedRentText : ExpectedRent.HasValue ? $"₹{ExpectedRent:N0}" : "";
         public string? Facing { get; set; }
         public string? Floor { get; set; }
         public int? TotalFloors { get; set; }
@@ -416,13 +441,12 @@ namespace JayMatajiGroups.Models
         public List<PropertyEnquiryPhoto> Photos { get; set; } = new();
 
         // Computed display price
-        public string PriceDisplay => ExpectedPrice.HasValue && ExpectedRent.HasValue
-            ? $"{PriceHelper.Format(ExpectedPrice)} sale | ₹{ExpectedRent:N0}/mo rent"
-            : ExpectedRent.HasValue && (IsRental || !ExpectedPrice.HasValue)
-                ? $"₹{ExpectedRent:N0}/mo"
-                : ExpectedPrice.HasValue
-                    ? PriceHelper.Format(ExpectedPrice)
-                    : IsRental ? "Price on Request" : PriceHelper.Format(ExpectedPrice);
+        public string PriceDisplay => (!string.IsNullOrWhiteSpace(ExpectedPriceText) || ExpectedPrice.HasValue)
+            && (!string.IsNullOrWhiteSpace(ExpectedRentText) || ExpectedRent.HasValue)
+                ? $"{SalePriceDisplay} sale | {RentDisplay}/mo rent"
+            : (!string.IsNullOrWhiteSpace(ExpectedRentText) || ExpectedRent.HasValue) && (IsRental || string.IsNullOrWhiteSpace(ExpectedPriceText) && !ExpectedPrice.HasValue)
+                ? $"{RentDisplay}/mo"
+                : SalePriceDisplay;
     }
 
     public class PropertyEnquiryPhoto
@@ -492,8 +516,11 @@ namespace JayMatajiGroups.Models
         public string? Address { get; set; }
         public string PropertyPurpose { get; set; } = "For Sale";
         public decimal? ExpectedPrice { get; set; }
+        public string? ExpectedPriceText { get; set; }
         public decimal? ExpectedRent { get; set; }
+        public string? ExpectedRentText { get; set; }
         public decimal? SecurityDeposit { get; set; }
+        public string? SecurityDepositText { get; set; }
         public string? LeaseDuration { get; set; }
         public decimal? CarpetArea { get; set; }
         public decimal? BuiltUpArea { get; set; }
@@ -509,14 +536,26 @@ namespace JayMatajiGroups.Models
         public List<PropertyPhoto> Photos { get; set; } = new();
 
         // Computed helpers
-        public string PriceDisplay => PropertyPurpose switch
+        public string PriceDisplay
         {
-            "For Rent" => ExpectedRent.HasValue ? $"₹{ExpectedRent:N0} / month" : "Price on Request",
-            "For Sale & Rent" =>
-                (ExpectedPrice.HasValue ? PriceHelper.Format(ExpectedPrice) + " sale" : "")
-                + (ExpectedRent.HasValue ? $"  |  ₹{ExpectedRent:N0}/mo rent" : ""),
-            _ => PriceHelper.Format(ExpectedPrice)
-        };
+            get
+            {
+                if (PropertyPurpose == "For Rent")
+                    return ExpectedRent.HasValue || !string.IsNullOrWhiteSpace(ExpectedRentText)
+                        ? $"{(!string.IsNullOrWhiteSpace(ExpectedRentText) ? ExpectedRentText : $"₹{ExpectedRent:N0}")} / month"
+                        : "Price on Request";
+                if (PropertyPurpose != "For Sale & Rent")
+                    return !string.IsNullOrWhiteSpace(ExpectedPriceText) ? ExpectedPriceText : PriceHelper.Format(ExpectedPrice);
+
+                var hasSalePrice = ExpectedPrice.HasValue || !string.IsNullOrWhiteSpace(ExpectedPriceText);
+                var hasRentPrice = ExpectedRent.HasValue || !string.IsNullOrWhiteSpace(ExpectedRentText);
+                var sale = !string.IsNullOrWhiteSpace(ExpectedPriceText) ? ExpectedPriceText : PriceHelper.Format(ExpectedPrice);
+                var rent = !string.IsNullOrWhiteSpace(ExpectedRentText) ? ExpectedRentText : $"₹{ExpectedRent:N0}";
+                if (hasSalePrice && hasRentPrice) return $"{sale} sale  |  {rent}/mo rent";
+                if (hasSalePrice) return $"{sale} sale";
+                return hasRentPrice ? $"{rent}/mo rent" : "Price on Request";
+            }
+        }
 
         public decimal? PricePerSqFt =>
             ExpectedPrice.HasValue && CarpetArea.HasValue && CarpetArea > 0
@@ -534,8 +573,11 @@ namespace JayMatajiGroups.Models
             Address = p.Address,
             PropertyPurpose = p.PropertyPurpose,
             ExpectedPrice = p.ExpectedPrice,
+            ExpectedPriceText = p.ExpectedPriceText,
             ExpectedRent = p.ExpectedRent,
+            ExpectedRentText = p.ExpectedRentText,
             SecurityDeposit = p.SecurityDeposit,
+            SecurityDepositText = p.SecurityDepositText,
             LeaseDuration = p.LeaseDuration,
             CarpetArea = p.CarpetArea,
             BuiltUpArea = p.BuiltUpArea,

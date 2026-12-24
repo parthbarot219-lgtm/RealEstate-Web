@@ -121,6 +121,13 @@
                     <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                 </div>
             }
+            @if (TempData["Warning"] != null)
+            {
+                <div class="alert alert-warning alert-dismissible fade show" role="alert">
+                    <i class="fas fa-exclamation-triangle me-2"></i>@TempData["Warning"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
         </div>
 
         <!-- BODY -->
@@ -133,16 +140,19 @@
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script>
         function toggleSidebar() {
-            document.getElementById('sidebar').classList.toggle('open');
+            const sidebar = document.getElementById('sidebar');
+            if (sidebar) sidebar.classList.toggle('open');
         }
         // Auto-dismiss alerts
         setTimeout(() => {
             document.querySelectorAll('.alert').forEach(a => {
-                let bsAlert = bootstrap.Alert.getOrCreateInstance(a);
+                if (!(a instanceof HTMLElement)) return;
+                let bsAlert = window.bootstrap.Alert.getOrCreateInstance(a);
                 bsAlert.close();
             });
         }, 5000);
     </script>
     @await RenderSectionAsync("Scripts", required: false)
+    <script src="~/js/form-submit-guard.js"></script>
 </body>
 </html>

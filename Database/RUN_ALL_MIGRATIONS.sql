@@ -145,6 +145,40 @@ ELSE PRINT '06 – AgeOfProperty already exists, skipped.';
 GO
 
 -- =============================================================
+-- MIGRATION 08 – Preserve raw budget/price text
+-- =============================================================
+
+IF NOT EXISTS (SELECT 1 FROM sys.columns
+    WHERE object_id = OBJECT_ID('Customers') AND name = 'BudgetMinText')
+    ALTER TABLE Customers ADD BudgetMinText NVARCHAR(50) NULL;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.columns
+    WHERE object_id = OBJECT_ID('Customers') AND name = 'BudgetMaxText')
+    ALTER TABLE Customers ADD BudgetMaxText NVARCHAR(50) NULL;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.columns
+    WHERE object_id = OBJECT_ID('CustomerRequirements') AND name = 'BudgetMinText')
+    ALTER TABLE CustomerRequirements ADD BudgetMinText NVARCHAR(50) NULL;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.columns
+    WHERE object_id = OBJECT_ID('CustomerRequirements') AND name = 'BudgetMaxText')
+    ALTER TABLE CustomerRequirements ADD BudgetMaxText NVARCHAR(50) NULL;
+GO
+
+UPDATE Customers SET BudgetMinText = CONVERT(NVARCHAR(50), BudgetMin)
+WHERE BudgetMinText IS NULL AND BudgetMin IS NOT NULL;
+UPDATE Customers SET BudgetMaxText = CONVERT(NVARCHAR(50), BudgetMax)
+WHERE BudgetMaxText IS NULL AND BudgetMax IS NOT NULL;
+UPDATE CustomerRequirements SET BudgetMinText = CONVERT(NVARCHAR(50), BudgetMin)
+WHERE BudgetMinText IS NULL AND BudgetMin IS NOT NULL;
+UPDATE CustomerRequirements SET BudgetMaxText = CONVERT(NVARCHAR(50), BudgetMax)
+WHERE BudgetMaxText IS NULL AND BudgetMax IS NOT NULL;
+GO
+
+-- =============================================================
 -- UPDATE STORED PROCEDURES
 -- =============================================================
 
@@ -251,5 +285,19 @@ UNION ALL
 SELECT 'PropertyEnquiries', COLUMN_NAME, DATA_TYPE
 FROM INFORMATION_SCHEMA.COLUMNS
 WHERE TABLE_NAME = 'PropertyEnquiries'
-  AND COLUMN_NAME IN ('TotalFloors','ParkingType','AgeOfProperty');
+  AND COLUMN_NAME IN ('TotalFloors','ParkingType','AgeOfProperty')
+
+UNION ALL
+
+SELECT 'Customers', COLUMN_NAME, DATA_TYPE
+FROM INFORMATION_SCHEMA.COLUMNS
+WHERE TABLE_NAME = 'Customers'
+  AND COLUMN_NAME IN ('BudgetMinText','BudgetMaxText')
+
+UNION ALL
+
+SELECT 'CustomerRequirements', COLUMN_NAME, DATA_TYPE
+FROM INFORMATION_SCHEMA.COLUMNS
+WHERE TABLE_NAME = 'CustomerRequirements'
+  AND COLUMN_NAME IN ('BudgetMinText','BudgetMaxText');
 GO

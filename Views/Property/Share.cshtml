@@ -22,9 +22,9 @@
                 $"🔗 Property Profile: {profileUrl}\n\n" +
                 $"Regards,\nJAY MATAJI GROUPS";
 
-    // Server-side safe JSON for JS (avoids backtick/quote issues)
-    var waMsgJs = System.Text.Json.JsonSerializer.Serialize(waMsg);
-    var customerPhoneJs = System.Text.Json.JsonSerializer.Serialize(customerPhone);
+    var shareLink = string.IsNullOrWhiteSpace(customerPhone)
+        ? WhatsAppHelper.ShareLink(waMsg)
+        : WhatsAppHelper.Link(customerPhone, waMsg);
 }
 
 @section Styles {
@@ -54,7 +54,7 @@
 }
 
 <!-- Lightbox -->
-<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+<div class="lightbox" id="lightbox" onclick="window.closeLightbox()">
     <span class="lightbox-close">&times;</span>
     <img id="lbImg" src="" alt="Property Photo" />
 </div>
@@ -68,9 +68,15 @@
         </ol>
     </nav>
     <div class="d-flex gap-2">
-        <button class="btn btn-wa btn-sm px-3" data-share-whatsapp>
-            <i class="fab fa-whatsapp me-2"></i>Share on WhatsApp
-        </button>
+        @if (shareLink is not null) {
+            <a class="btn btn-wa btn-sm px-3" href="@(shareLink)" target="_blank" rel="noopener">
+                <i class="fab fa-whatsapp me-2"></i>Share on WhatsApp
+            </a>
+        } else {
+            <button type="button" class="btn btn-wa btn-sm px-3" disabled title="Invalid mobile number">
+                <i class="fab fa-whatsapp me-2"></i>Share on WhatsApp
+            </button>
+        }
         <a href="/Property/SharePdf/@Model.PropertyId" class="btn btn-pdf btn-sm px-3" target="_blank">
             <i class="fas fa-file-pdf me-2"></i>Download PDF
         </a>
@@ -187,8 +193,8 @@
                     { <tr><td class="lbl">Parking</td><td>@Model.ParkingType</td></tr> }
                     @if (Model.AgeOfProperty.HasValue)
                     { <tr><td class="lbl">Property Age</td><td>@Model.AgeOfProperty years</td></tr> }
-                    @if (Model.SecurityDeposit.HasValue)
-                    { <tr><td class="lbl">Security Deposit</td><td>₹@Model.SecurityDeposit?.ToString("N0")</td></tr> }
+                    @if (Model.SecurityDeposit.HasValue || !string.IsNullOrWhiteSpace(Model.SecurityDepositText))
+                    { <tr><td class="lbl">Security Deposit</td><td>@(!string.IsNullOrWhiteSpace(Model.SecurityDepositText) ? Model.SecurityDepositText : $"₹{Model.SecurityDeposit:N0}")</td></tr> }
                     @if (!string.IsNullOrEmpty(Model.LeaseDuration))
                     { <tr><td class="lbl">Lease Duration</td><td>@Model.LeaseDuration</td></tr> }
                     <tr><td class="lbl">Availability</td>
@@ -216,16 +222,20 @@
     <h5 class="mb-1">Interested in this property?</h5>
     <p class="mb-3 opacity-75">Contact Jay Mataji Groups for a site visit and more details.</p>
     <div class="d-flex gap-3 justify-content-center flex-wrap">
-        <button class="btn btn-wa px-4" data-share-whatsapp>
-            <i class="fab fa-whatsapp me-2"></i>Share on WhatsApp
-        </button>
+        @if (shareLink is not null) {
+            <a class="btn btn-wa px-4" href="@(shareLink)" target="_blank" rel="noopener">
+                <i class="fab fa-whatsapp me-2"></i>Share on WhatsApp
+            </a>
+        } else {
+            <button type="button" class="btn btn-wa px-4" disabled title="Invalid mobile number">
+                <i class="fab fa-whatsapp me-2"></i>Share on WhatsApp
+            </button>
+        }
         <a href="/Property/SharePdf/@Model.PropertyId" class="btn btn-pdf px-4" target="_blank">
             <i class="fas fa-file-pdf me-2"></i>Download Brochure
         </a>
     </div>
 </div>
-
-<div id="propertyShareConfig" data-message="@waMsg" data-phone="@customerPhone" hidden></div>
 
 @section Scripts {
 <script src="~/js/property-share.js"></script>

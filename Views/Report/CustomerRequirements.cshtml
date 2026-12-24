@@ -12,8 +12,8 @@
     <div class="crm-card-body py-3">
         <div class="row g-2 align-items-end">
             <div class="col-md-4"><label class="form-label">Location</label><input type="text" name="location" class="form-control" value="@ViewBag.Location" placeholder="e.g. Satellite" /></div>
-            <div class="col-md-3"><label class="form-label">Budget Min</label><input type="number" name="budgetMin" class="form-control" value="@ViewBag.BudgetMin" /></div>
-            <div class="col-md-3"><label class="form-label">Budget Max</label><input type="number" name="budgetMax" class="form-control" value="@ViewBag.BudgetMax" /></div>
+            <div class="col-md-3"><label class="form-label">Budget Min</label><input type="text" maxlength="50" name="budgetMin" class="form-control" value="@ViewBag.BudgetMin" /></div>
+            <div class="col-md-3"><label class="form-label">Budget Max</label><input type="text" maxlength="50" name="budgetMax" class="form-control" value="@ViewBag.BudgetMax" /></div>
             <div class="col-md-2"><button type="submit" class="btn btn-primary w-100">Filter</button></div>
         </div>
     </div>
@@ -29,7 +29,7 @@
                         <td>@row.PropertyType</td>
                         <td>@row.Location</td>
                         <td>@row.BHK</td>
-                        <td><small>₹@((row.BudgetMin/100000)?.ToString("N1"))L–₹@((row.BudgetMax/100000)?.ToString("N1"))L</small></td>
+                        <td><small>@(string.IsNullOrWhiteSpace((string?)row.BudgetMinText) ? JayMatajiGroups.Models.PriceHelper.Format((decimal?)row.BudgetMin) : (string?)row.BudgetMinText) – @(string.IsNullOrWhiteSpace((string?)row.BudgetMaxText) ? JayMatajiGroups.Models.PriceHelper.Format((decimal?)row.BudgetMax) : (string?)row.BudgetMaxText)</small></td>
                         <td>@row.AreaMin–@row.AreaMax sqft</td>
                         <td>@row.Furnishing</td>
                         <td><span class="status-badge status-@row.Status?.ToString()?.ToLower()">@row.Status</span></td>

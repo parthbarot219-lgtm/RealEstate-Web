@@ -8,6 +8,7 @@
    - `Database/01_CreateDatabase.sql` – Creates database and all tables
    - `Database/02_StoredProcedures.sql` – Creates all stored procedures
    - `Database/03_SeedData.sql` – Inserts admin + sample data
+4. Apply `Database/RUN_ALL_MIGRATIONS.sql`, then `Database/07_AddNewPropertyFields.sql` and `Database/08_PriceTextFields.sql` in that order. Migration 08 adds the budget/price text columns used by customer, requirement, enquiry, and property saves.
 
 ## Step 2: Configure Connection String
 

@@ -35,9 +35,11 @@ namespace JayMatajiGroups.Repositories
                     AND (@Location     IS NULL OR p.Location LIKE '%' + @Location + '%')
                     AND (@Availability IS NULL OR p.Availability = @Availability)
                     AND (@BHK          IS NULL OR p.BHK = @BHK)
-                    AND (@PriceMin     IS NULL OR p.ExpectedPrice >= @PriceMin)
-                    AND (@PriceMax     IS NULL OR p.ExpectedPrice <= @PriceMax)
-                    AND (@PropertyPurpose IS NULL OR p.PropertyPurpose = @PropertyPurpose)
+                    AND (@PriceMin IS NULL OR CASE WHEN @PropertyPurpose = 'For Rent' THEN p.ExpectedRent ELSE p.ExpectedPrice END >= @PriceMin)
+                    AND (@PriceMax IS NULL OR CASE WHEN @PropertyPurpose = 'For Rent' THEN p.ExpectedRent ELSE p.ExpectedPrice END <= @PriceMax)
+                    AND (@PropertyPurpose IS NULL OR p.PropertyPurpose = @PropertyPurpose
+                         OR (@PropertyPurpose = 'For Sale' AND p.PropertyPurpose = 'For Sale & Rent')
+                         OR (@PropertyPurpose = 'For Rent' AND p.PropertyPurpose = 'For Sale & Rent'))
                   ORDER BY p.DateAdded DESC",
                 new
                 {
@@ -71,7 +73,19 @@ namespace JayMatajiGroups.Repositories
         public async Task<int> InsertAsync(Property p)
         {
             using var conn = _db.CreateConnection();
-            return await InsertAsync(p, conn, null);
+            conn.Open();
+            using var transaction = conn.BeginTransaction();
+            try
+            {
+                var propertyId = await InsertAsync(p, conn, transaction);
+                transaction.Commit();
+                return propertyId;
+            }
+            catch
+            {
+                transaction.Rollback();
+                throw;
+            }
         }
 
         public async Task<int> ConvertEnquiryToPropertyAsync(
@@ -141,26 +155,52 @@ namespace JayMatajiGroups.Repositories
         {
             p.IsRental = p.PropertyPurpose == "For Rent" || p.PropertyPurpose == "For Sale & Rent";
 
-            var newId = await conn.QuerySingleAsync<int>(
-                @"INSERT INTO Properties
-                    (OwnerName, OwnerMobile, OwnerWhatsApp, OwnerEmail,
-                     Location, Address, PropertyType, BHK,
-                     CarpetArea, BuiltUpArea,
-                     PropertyPurpose, ExpectedPrice, IsRental,
-                     ExpectedRent, SecurityDeposit, LeaseDuration,
-                     Facing, Floor, TotalFloors, Furnishing,
-                     ParkingType, AgeOfProperty, VideoLink, Description,
-                     Availability, IsDirectOwner, AssignedBrokerId, IsApproved)
+            return await conn.QuerySingleAsync<int>(
+                @"SET NOCOUNT ON;
+                  DECLARE @InsertedProperty TABLE (PropertyId INT);
+                  INSERT INTO dbo.Properties
+                      (OwnerName, OwnerMobile, OwnerWhatsApp, OwnerEmail,
+                       Location, Address, PropertyType, BHK,
+                       CarpetArea, BuiltUpArea,
+                       PropertyPurpose, ExpectedPrice, ExpectedPriceText, IsRental,
+                       ExpectedRent, ExpectedRentText, SecurityDeposit, SecurityDepositText, LeaseDuration,
+                       Facing, Floor, TotalFloors, Furnishing,
+                       ParkingType, AgeOfProperty, VideoLink, Description,
+                       Availability, IsDirectOwner, AssignedBrokerId, IsApproved)
+                  OUTPUT INSERTED.PropertyId INTO @InsertedProperty
                   VALUES
-                    (@OwnerName, @OwnerMobile, @OwnerWhatsApp, @OwnerEmail,
-                     @Location, @Address, @PropertyType, @BHK,
-                     @CarpetArea, @BuiltUpArea,
-                     @PropertyPurpose, @ExpectedPrice, @IsRental,
-                     @ExpectedRent, @SecurityDeposit, @LeaseDuration,
-                     @Facing, @Floor, @TotalFloors, @Furnishing,
-                     @ParkingType, @AgeOfProperty, @VideoLink, @Description,
-                     @Availability, @IsDirectOwner, @AssignedBrokerId, 1);
-                  SELECT CAST(SCOPE_IDENTITY() AS INT);",
+                      (@OwnerName, @OwnerMobile, @OwnerWhatsApp, @OwnerEmail,
+                       @Location, @Address, @PropertyType, @BHK,
+                       @CarpetArea, @BuiltUpArea,
+                       @PropertyPurpose, @ExpectedPrice, @ExpectedPriceText, @IsRental,
+                       @ExpectedRent, @ExpectedRentText, @SecurityDeposit, @SecurityDepositText, @LeaseDuration,
+                       @Facing, @Floor, @TotalFloors, @Furnishing,
+                       @ParkingType, @AgeOfProperty, @VideoLink, @Description,
+                       @Availability, @IsDirectOwner, @AssignedBrokerId, 1);
+                  DECLARE @Id INT = (SELECT PropertyId FROM @InsertedProperty);
+                  IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.Properties') AND name = 'PropertyTitle')
+                     AND EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.Properties') AND name = 'PlotArea')
+                     AND EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.Properties') AND name = 'AreaUnit')
+                     AND EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.Properties') AND name = 'PriceUnit')
+                     AND EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.Properties') AND name = 'PriceType')
+                     AND EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.Properties') AND name = 'PriceNegotiable')
+                  BEGIN
+                      EXEC sys.sp_executesql
+                          N'UPDATE dbo.Properties SET PropertyTitle = @PropertyTitle, PlotArea = @PlotArea,
+                              AreaUnit = @AreaUnit, PriceUnit = @PriceUnit, PriceType = @PriceType,
+                              PriceNegotiable = @PriceNegotiable WHERE PropertyId = @Id',
+                          N'@PropertyTitle NVARCHAR(300), @PlotArea DECIMAL(10,2), @AreaUnit NVARCHAR(20),
+                            @PriceUnit NVARCHAR(20), @PriceType NVARCHAR(20), @PriceNegotiable BIT, @Id INT',
+                          @PropertyTitle = @PropertyTitle, @PlotArea = @PlotArea, @AreaUnit = @AreaUnit,
+                          @PriceUnit = @PriceUnit, @PriceType = @PriceType,
+                          @PriceNegotiable = @PriceNegotiable, @Id = @Id;
+                  END;
+                  UPDATE dbo.Properties
+                  SET MaintenanceCharges = @MaintenanceCharges, MaintenanceChargesText = @MaintenanceChargesText
+                  WHERE PropertyId = @Id;
+                  INSERT INTO dbo.ActivityLogs (ActivityType, Description, EntityType, EntityId)
+                  VALUES ('Property Added', 'New property added in ' + @Location, 'Property', @Id);
+                  SELECT @Id;",
                 new
                 {
                     p.OwnerName, p.OwnerMobile,
@@ -174,9 +214,12 @@ namespace JayMatajiGroups.Repositories
                     BuiltUpArea      = (decimal?)p.BuiltUpArea,
                     PropertyPurpose  = p.PropertyPurpose ?? "For Sale",
                     ExpectedPrice    = (decimal?)p.ExpectedPrice,
+                    p.ExpectedPriceText,
                     p.IsRental,
                     ExpectedRent     = (decimal?)p.ExpectedRent,
+                    p.ExpectedRentText,
                     SecurityDeposit  = (decimal?)p.SecurityDeposit,
+                    p.SecurityDepositText,
                     LeaseDuration    = (string?)p.LeaseDuration,
                     Facing           = (string?)p.Facing,
                     Floor            = (string?)p.Floor,
@@ -188,45 +231,16 @@ namespace JayMatajiGroups.Repositories
                     Description      = (string?)p.Description,
                     Availability     = p.Availability ?? "Available",
                     p.IsDirectOwner,
-                    AssignedBrokerId = (int?)p.AssignedBrokerId
+                    AssignedBrokerId = (int?)p.AssignedBrokerId,
+                    PropertyTitle    = (string?)p.PropertyTitle,
+                    PlotArea         = (decimal?)p.PlotArea,
+                    AreaUnit         = p.AreaUnit ?? "Sqft",
+                    PriceUnit        = p.PriceUnit ?? "Direct",
+                    PriceType        = p.PriceType ?? "Total",
+                    p.PriceNegotiable,
+                    MaintenanceCharges = (decimal?)p.MaintenanceCharges,
+                    p.MaintenanceChargesText
                 }, transaction);
-
-            // Update new optional columns only if they exist in this DB deployment
-            try
-            {
-                await conn.ExecuteAsync(
-                    @"IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id=OBJECT_ID('Properties') AND name='PropertyTitle')
-                      BEGIN
-                        UPDATE Properties SET
-                            PropertyTitle      = @PropertyTitle,
-                            PlotArea           = @PlotArea,
-                            AreaUnit           = @AreaUnit,
-                            PriceUnit          = @PriceUnit,
-                            PriceType          = @PriceType,
-                            PriceNegotiable    = @PriceNegotiable,
-                            MaintenanceCharges = @MaintenanceCharges
-                        WHERE PropertyId = @Id
-                      END",
-                    new
-                    {
-                        PropertyTitle      = (string?)p.PropertyTitle,
-                        PlotArea           = (decimal?)p.PlotArea,
-                        AreaUnit           = p.AreaUnit ?? "Sqft",
-                        PriceUnit          = p.PriceUnit ?? "Direct",
-                        PriceType          = p.PriceType ?? "Total",
-                        p.PriceNegotiable,
-                        MaintenanceCharges = (decimal?)p.MaintenanceCharges,
-                        Id = newId
-                    }, transaction);
-            }
-            catch { /* new columns not yet migrated – silently skip */ }
-
-            await conn.ExecuteAsync(
-                @"INSERT INTO ActivityLogs (ActivityType, Description, EntityType, EntityId)
-                  VALUES ('Property Added', 'New property added in ' + @Location, 'Property', @Id)",
-                new { p.Location, Id = newId }, transaction);
-
-            return newId;
         }
 
         public async Task UpdateAsync(Property p)
@@ -234,84 +248,96 @@ namespace JayMatajiGroups.Repositories
             p.IsRental = p.PropertyPurpose == "For Rent" || p.PropertyPurpose == "For Sale & Rent";
 
             using var conn = _db.CreateConnection();
-            await conn.ExecuteAsync(
-                @"UPDATE Properties SET
-                    OwnerName = @OwnerName, OwnerMobile = @OwnerMobile,
-                    OwnerWhatsApp = @OwnerWhatsApp, OwnerEmail = @OwnerEmail,
-                    Location = @Location, Address = @Address,
-                    PropertyType = @PropertyType, BHK = @BHK,
-                    CarpetArea = @CarpetArea, BuiltUpArea = @BuiltUpArea,
-                    PropertyPurpose = @PropertyPurpose,
-                    ExpectedPrice = @ExpectedPrice, IsRental = @IsRental,
-                    ExpectedRent = @ExpectedRent,
-                    SecurityDeposit = @SecurityDeposit, LeaseDuration = @LeaseDuration,
-                    Facing = @Facing, Floor = @Floor, TotalFloors = @TotalFloors,
-                    Furnishing = @Furnishing, ParkingType = @ParkingType,
-                    AgeOfProperty = @AgeOfProperty, VideoLink = @VideoLink,
-                    Description = @Description, Availability = @Availability,
-                    IsDirectOwner = @IsDirectOwner, AssignedBrokerId = @AssignedBrokerId,
-                    UpdatedAt = GETDATE()
-                  WHERE PropertyId = @PropertyId",
-                new
-                {
-                    p.PropertyId,
-                    p.OwnerName, p.OwnerMobile,
-                    OwnerWhatsApp   = (string?)p.OwnerWhatsApp,
-                    OwnerEmail      = (string?)p.OwnerEmail,
-                    p.Location,
-                    Address         = (string?)p.Address,
-                    p.PropertyType,
-                    BHK             = (string?)p.BHK,
-                    CarpetArea      = (decimal?)p.CarpetArea,
-                    BuiltUpArea     = (decimal?)p.BuiltUpArea,
-                    PropertyPurpose = p.PropertyPurpose ?? "For Sale",
-                    ExpectedPrice   = (decimal?)p.ExpectedPrice,
-                    p.IsRental,
-                    ExpectedRent    = (decimal?)p.ExpectedRent,
-                    SecurityDeposit = (decimal?)p.SecurityDeposit,
-                    LeaseDuration   = (string?)p.LeaseDuration,
-                    Facing          = (string?)p.Facing,
-                    Floor           = (string?)p.Floor,
-                    TotalFloors     = (int?)p.TotalFloors,
-                    Furnishing      = (string?)p.Furnishing,
-                    ParkingType     = (string?)p.ParkingType,
-                    AgeOfProperty   = (int?)p.AgeOfProperty,
-                    VideoLink       = (string?)p.VideoLink,
-                    Description     = (string?)p.Description,
-                    Availability    = p.Availability ?? "Available",
-                    p.IsDirectOwner,
-                    AssignedBrokerId = (int?)p.AssignedBrokerId
-                });
-
-            // Update new optional columns only if they exist in this DB deployment
+            conn.Open();
+            using var transaction = conn.BeginTransaction();
             try
             {
                 await conn.ExecuteAsync(
-                    @"IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id=OBJECT_ID('Properties') AND name='PropertyTitle')
+                    @"UPDATE dbo.Properties SET
+                        OwnerName = @OwnerName, OwnerMobile = @OwnerMobile,
+                        OwnerWhatsApp = @OwnerWhatsApp, OwnerEmail = @OwnerEmail,
+                        Location = @Location, Address = @Address,
+                        PropertyType = @PropertyType, BHK = @BHK,
+                        CarpetArea = @CarpetArea, BuiltUpArea = @BuiltUpArea,
+                        PropertyPurpose = @PropertyPurpose,
+                        ExpectedPrice = @ExpectedPrice, ExpectedPriceText = @ExpectedPriceText, IsRental = @IsRental,
+                        ExpectedRent = @ExpectedRent, ExpectedRentText = @ExpectedRentText,
+                        SecurityDeposit = @SecurityDeposit, SecurityDepositText = @SecurityDepositText, LeaseDuration = @LeaseDuration,
+                        Facing = @Facing, Floor = @Floor, TotalFloors = @TotalFloors,
+                        Furnishing = @Furnishing, ParkingType = @ParkingType,
+                        AgeOfProperty = @AgeOfProperty, VideoLink = @VideoLink,
+                        Description = @Description, Availability = @Availability,
+                        IsDirectOwner = @IsDirectOwner, AssignedBrokerId = @AssignedBrokerId,
+                        UpdatedAt = GETDATE()
+                      WHERE PropertyId = @PropertyId;
+                      IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.Properties') AND name = 'PropertyTitle')
+                         AND EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.Properties') AND name = 'PlotArea')
+                         AND EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.Properties') AND name = 'AreaUnit')
+                         AND EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.Properties') AND name = 'PriceUnit')
+                         AND EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.Properties') AND name = 'PriceType')
+                         AND EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.Properties') AND name = 'PriceNegotiable')
                       BEGIN
-                        UPDATE Properties SET
-                            PropertyTitle      = @PropertyTitle,
-                            PlotArea           = @PlotArea,
-                            AreaUnit           = @AreaUnit,
-                            PriceUnit          = @PriceUnit,
-                            PriceType          = @PriceType,
-                            PriceNegotiable    = @PriceNegotiable,
-                            MaintenanceCharges = @MaintenanceCharges
-                        WHERE PropertyId = @PropertyId
-                      END",
+                          EXEC sys.sp_executesql
+                              N'UPDATE dbo.Properties SET PropertyTitle = @PropertyTitle, PlotArea = @PlotArea,
+                                  AreaUnit = @AreaUnit, PriceUnit = @PriceUnit, PriceType = @PriceType,
+                                  PriceNegotiable = @PriceNegotiable WHERE PropertyId = @PropertyId',
+                              N'@PropertyTitle NVARCHAR(300), @PlotArea DECIMAL(10,2), @AreaUnit NVARCHAR(20),
+                                @PriceUnit NVARCHAR(20), @PriceType NVARCHAR(20), @PriceNegotiable BIT, @PropertyId INT',
+                              @PropertyTitle = @PropertyTitle, @PlotArea = @PlotArea, @AreaUnit = @AreaUnit,
+                              @PriceUnit = @PriceUnit, @PriceType = @PriceType,
+                              @PriceNegotiable = @PriceNegotiable, @PropertyId = @PropertyId;
+                      END;
+                      UPDATE dbo.Properties
+                      SET MaintenanceCharges = @MaintenanceCharges, MaintenanceChargesText = @MaintenanceChargesText
+                      WHERE PropertyId = @PropertyId;",
                     new
                     {
-                        PropertyTitle      = (string?)p.PropertyTitle,
-                        PlotArea           = (decimal?)p.PlotArea,
-                        AreaUnit           = p.AreaUnit ?? "Sqft",
-                        PriceUnit          = p.PriceUnit ?? "Direct",
-                        PriceType          = p.PriceType ?? "Total",
+                        p.PropertyId,
+                        p.OwnerName, p.OwnerMobile,
+                        OwnerWhatsApp   = (string?)p.OwnerWhatsApp,
+                        OwnerEmail      = (string?)p.OwnerEmail,
+                        p.Location,
+                        Address         = (string?)p.Address,
+                        p.PropertyType,
+                        BHK             = (string?)p.BHK,
+                        CarpetArea      = (decimal?)p.CarpetArea,
+                        BuiltUpArea     = (decimal?)p.BuiltUpArea,
+                        PropertyPurpose = p.PropertyPurpose ?? "For Sale",
+                        ExpectedPrice   = (decimal?)p.ExpectedPrice,
+                        p.ExpectedPriceText,
+                        p.IsRental,
+                        ExpectedRent    = (decimal?)p.ExpectedRent,
+                        p.ExpectedRentText,
+                        SecurityDeposit = (decimal?)p.SecurityDeposit,
+                        p.SecurityDepositText,
+                        LeaseDuration   = (string?)p.LeaseDuration,
+                        Facing          = (string?)p.Facing,
+                        Floor           = (string?)p.Floor,
+                        TotalFloors     = (int?)p.TotalFloors,
+                        Furnishing      = (string?)p.Furnishing,
+                        ParkingType     = (string?)p.ParkingType,
+                        AgeOfProperty   = (int?)p.AgeOfProperty,
+                        VideoLink       = (string?)p.VideoLink,
+                        Description     = (string?)p.Description,
+                        Availability    = p.Availability ?? "Available",
+                        p.IsDirectOwner,
+                        AssignedBrokerId = (int?)p.AssignedBrokerId,
+                        PropertyTitle   = (string?)p.PropertyTitle,
+                        PlotArea        = (decimal?)p.PlotArea,
+                        AreaUnit        = p.AreaUnit ?? "Sqft",
+                        PriceUnit       = p.PriceUnit ?? "Direct",
+                        PriceType       = p.PriceType ?? "Total",
                         p.PriceNegotiable,
                         MaintenanceCharges = (decimal?)p.MaintenanceCharges,
-                        p.PropertyId
-                    });
+                        p.MaintenanceChargesText
+                    }, transaction);
+                transaction.Commit();
             }
-            catch { /* new columns not yet migrated – silently skip */ }
+            catch
+            {
+                transaction.Rollback();
+                throw;
+            }
         }
 
         public async Task DeleteAsync(int id)
@@ -360,11 +386,10 @@ namespace JayMatajiGroups.Repositories
         {
             using var conn = _db.CreateConnection();
             await conn.ExecuteAsync(
-                "UPDATE PropertyPhotos SET IsPrimary = 0 WHERE PropertyId = @PropertyId",
-                new { PropertyId = propertyId });
-            await conn.ExecuteAsync(
-                "UPDATE PropertyPhotos SET IsPrimary = 1 WHERE PhotoId = @PhotoId",
-                new { PhotoId = photoId });
+                @"UPDATE dbo.PropertyPhotos
+                  SET IsPrimary = CASE WHEN PhotoId = @PhotoId THEN 1 ELSE 0 END
+                  WHERE PropertyId = @PropertyId",
+                new { PhotoId = photoId, PropertyId = propertyId });
         }
 
         public async Task<IEnumerable<PropertyBrokerChain>> GetBrokerChainAsync(int propertyId)
@@ -382,23 +407,38 @@ namespace JayMatajiGroups.Repositories
         public async Task SaveBrokerChainAsync(int propertyId, List<PropertyBrokerChain> chain)
         {
             using var conn = _db.CreateConnection();
-            await conn.ExecuteAsync(
-                "DELETE FROM PropertyBrokerChain WHERE PropertyId = @PropertyId",
-                new { PropertyId = propertyId });
-            foreach (var item in chain)
+            var parameters = new DynamicParameters();
+            parameters.Add("PropertyId", propertyId);
+            var rows = string.Join(", ", chain.Select((item, index) =>
             {
-                await conn.ExecuteAsync(
-                    @"INSERT INTO PropertyBrokerChain
-                        (PropertyId, BrokerId, ChainOrder, CommissionType, CommissionValue, Notes)
-                      VALUES
-                        (@PropertyId, @BrokerId, @ChainOrder, @CommissionType, @CommissionValue, @Notes)",
-                    new
-                    {
-                        PropertyId = propertyId,
-                        item.BrokerId, item.ChainOrder,
-                        item.CommissionType, item.CommissionValue, item.Notes
-                    });
+                parameters.Add($"BrokerId{index}", item.BrokerId);
+                parameters.Add($"ChainOrder{index}", item.ChainOrder);
+                parameters.Add($"CommissionType{index}", item.CommissionType);
+                parameters.Add($"CommissionValue{index}", item.CommissionValue);
+                parameters.Add($"Notes{index}", item.Notes);
+                return $"(@PropertyId, @BrokerId{index}, @ChainOrder{index}, @CommissionType{index}, @CommissionValue{index}, @Notes{index})";
+            }));
+
+            var sql = @"SET NOCOUNT ON;
+                        BEGIN TRY
+                            BEGIN TRANSACTION;
+                            DELETE FROM dbo.PropertyBrokerChain WHERE PropertyId = @PropertyId;";
+            if (rows.Length > 0)
+            {
+                sql += @"
+                            INSERT INTO dbo.PropertyBrokerChain
+                                (PropertyId, BrokerId, ChainOrder, CommissionType, CommissionValue, Notes)
+                            VALUES " + rows + ";";
             }
+            sql += @"
+                            COMMIT TRANSACTION;
+                        END TRY
+                        BEGIN CATCH
+                            IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+                            THROW;
+                        END CATCH;";
+
+            await conn.ExecuteAsync(sql, parameters);
         }
 
         public async Task<IEnumerable<Property>> GetForMatchingAsync(int requirementId)

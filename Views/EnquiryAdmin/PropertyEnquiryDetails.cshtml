@@ -51,14 +51,14 @@
                     @if (Model.PlotArea.HasValue) {
                         <tr><td class="text-muted">Plot Area</td><td>@Model.PlotArea @(Model.AreaUnit ?? "Sqft")</td></tr>
                     }
-                    @if (Model.ExpectedPrice.HasValue) {
-                        <tr><td class="text-muted">Sale Price</td><td>@JayMatajiGroups.Models.PriceHelper.Format(Model.ExpectedPrice) @if (Model.PriceNegotiable) { <span>(Negotiable)</span> }</td></tr>
+                    @if (Model.ExpectedPrice.HasValue || !string.IsNullOrWhiteSpace(Model.ExpectedPriceText)) {
+                        <tr><td class="text-muted">Sale Price</td><td>@Model.SalePriceDisplay @if (Model.PriceNegotiable) { <span>(Negotiable)</span> }</td></tr>
                     }
-                    @if (Model.ExpectedRent.HasValue) {
-                        <tr><td class="text-muted">Rent</td><td>₹@Model.ExpectedRent?.ToString("N0")/mo</td></tr>
+                    @if (Model.ExpectedRent.HasValue || !string.IsNullOrWhiteSpace(Model.ExpectedRentText)) {
+                        <tr><td class="text-muted">Rent</td><td>@Model.RentDisplay/mo</td></tr>
                     }
-                    @if (Model.MaintenanceCharges.HasValue) {
-                        <tr><td class="text-muted">Maintenance</td><td>₹@Model.MaintenanceCharges?.ToString("N0")</td></tr>
+                    @if (Model.MaintenanceCharges.HasValue || !string.IsNullOrWhiteSpace(Model.MaintenanceChargesText)) {
+                        <tr><td class="text-muted">Maintenance</td><td>@Model.MaintenanceDisplay</td></tr>
                     }
                     @if (!string.IsNullOrEmpty(Model.Facing)) {
                         <tr><td class="text-muted">Facing</td><td>@Model.Facing</td></tr>

@@ -1,3 +1,4 @@
+// @ts-check
 // ============================================================
 // Jay Mataji Groups – Form Translations
 // Supports: en (English), gu (Gujarati), hi (Hindi)
@@ -261,6 +262,7 @@ All information submitted will be treated as confidential and used only for the 
 };
 
 // ---- Apply translations to a form ----
+/** @param {'en'|'gu'|'hi'} lang */
 window.JMApplyLang = function(lang) {
   var t = window.JMI18n[lang];
   if (!t) return;

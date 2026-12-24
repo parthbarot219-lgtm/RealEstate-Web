@@ -68,7 +68,7 @@
                         </select>
                         <input type="number" step="0.01" class="form-control form-control-sm comm-value" style="width:90px;" value="@b.CommissionValue" oninput="recalculate()" />
                         <span class="comm-amount text-success fw-bold" style="min-width:70px;">₹0</span>
-                        <button class="btn btn-sm btn-outline-danger" onclick="$(this).closest('.broker-row').remove(); recalculate();"><i class="fas fa-times"></i></button>
+                        <button class="btn btn-sm btn-outline-danger" onclick="removeBrokerRow(event)"><i class="fas fa-times"></i></button>
                     </div>
                 }
             </div>
@@ -104,7 +104,7 @@
                         </select>
                         <input type="number" step="0.01" class="form-control form-control-sm comm-value" style="width:90px;" value="@b.CommissionValue" oninput="recalculate()" />
                         <span class="comm-amount text-success fw-bold" style="min-width:70px;">₹0</span>
-                        <button class="btn btn-sm btn-outline-danger" onclick="$(this).closest('.broker-row').remove(); recalculate();"><i class="fas fa-times"></i></button>
+                        <button class="btn btn-sm btn-outline-danger" onclick="removeBrokerRow(event)"><i class="fas fa-times"></i></button>
                     </div>
                 }
             </div>
@@ -151,25 +151,47 @@
 
 @section Scripts {
 <script>
+// @@ts-check
 var totalBrokerage = @Model.TotalBrokerage;
-var addBrokerModal = new bootstrap.Modal(document.getElementById('addBrokerModal'));
+var addBrokerModalElement = document.getElementById('addBrokerModal');
+if (!(addBrokerModalElement instanceof HTMLElement)) throw new Error('Add broker modal is missing.');
+var addBrokerModal = new window.bootstrap.Modal(addBrokerModalElement);
 
+/** @@param {string} id @@returns {HTMLInputElement} */
+function requiredBrokerageInput(id) {
+    var element = document.getElementById(id);
+    if (!(element instanceof HTMLInputElement)) throw new Error('Required brokerage input is missing: ' + id);
+    return element;
+}
+
+/** @@returns {HTMLSelectElement} */
+function requiredBrokerageSelect() {
+    var element = document.getElementById('brokerSelect');
+    if (!(element instanceof HTMLSelectElement)) throw new Error('Broker selector is missing.');
+    return element;
+}
+
+/** @@param {'customer'|'property'} side */
 function addBrokerRow(side) {
-    document.getElementById('addBrokerSide').value = side;
-    var sel = document.getElementById('brokerSelect');
-    var opt = sel.options[sel.selectedIndex];
-    document.getElementById('newCommValue').value = opt.dataset.comm;
-    document.getElementById('newCommType').value = opt.dataset.type;
+    requiredBrokerageInput('addBrokerSide').value = side;
+    var sel = requiredBrokerageSelect();
+    var opt = sel.selectedOptions.item(0);
+    if (!opt) throw new Error('Select a broker before adding a distribution.');
+    requiredBrokerageInput('newCommValue').value = opt.dataset.comm || '';
+    requiredBrokerageInput('newCommType').value = opt.dataset.type || '';
     addBrokerModal.show();
 }
 
+/** @@returns {void} */
 function confirmAddBroker() {
-    var side = document.getElementById('addBrokerSide').value;
-    var sel = document.getElementById('brokerSelect');
-    var opt = sel.options[sel.selectedIndex];
-    var commType = document.getElementById('newCommType').value;
-    var commVal = document.getElementById('newCommValue').value;
+    var side = requiredBrokerageInput('addBrokerSide').value;
+    var sel = requiredBrokerageSelect();
+    var opt = sel.selectedOptions.item(0);
+    if (!opt) throw new Error('Select a broker before adding a distribution.');
+    var commType = requiredBrokerageInput('newCommType').value;
+    var commVal = requiredBrokerageInput('newCommValue').value;
     var container = document.getElementById(side + 'Brokers');
+    if (!(container instanceof HTMLElement)) throw new Error('Broker distribution container is missing.');
 
     var row = `<div class="broker-row mb-2 d-flex gap-2 align-items-center" data-side="${side}">
         <span class="flex-grow-1 fw-semibold">${opt.dataset.name}</span>
@@ -181,19 +203,31 @@ function confirmAddBroker() {
         </select>
         <input type="number" step="0.01" class="form-control form-control-sm comm-value" style="width:90px;" value="${commVal}" oninput="recalculate()" />
         <span class="comm-amount text-success fw-bold" style="min-width:70px;">₹0</span>
-        <button class="btn btn-sm btn-outline-danger" onclick="$(this).closest('.broker-row').remove(); recalculate();"><i class="fas fa-times"></i></button>
+        <button class="btn btn-sm btn-outline-danger" onclick="removeBrokerRow(event)"><i class="fas fa-times"></i></button>
     </div>`;
     container.insertAdjacentHTML('beforeend', row);
     addBrokerModal.hide();
     recalculate();
 }
 
+/** @@param {Event} event */
+function removeBrokerRow(event) {
+    var button = event.currentTarget;
+    if (!(button instanceof HTMLElement)) return;
+    var row = button.closest('.broker-row');
+    if (row) row.remove();
+    recalculate();
+}
+
+/** @@returns {void} */
 function recalculate() {
     var totalBrokerCut = 0;
     document.querySelectorAll('.broker-row').forEach(function(row) {
         var typeEl = row.querySelector('select');
         var valEl = row.querySelector('.comm-value');
         var amtEl = row.querySelector('.comm-amount');
+        if (!(typeEl instanceof HTMLSelectElement) || !(valEl instanceof HTMLInputElement)
+            || !(amtEl instanceof HTMLElement)) return;
         var val = parseFloat(valEl.value) || 0;
         var type = typeEl.value;
         var amount = type === 'Fixed' ? val : (totalBrokerage * val / 100);
@@ -201,36 +235,45 @@ function recalculate() {
         totalBrokerCut += amount;
     });
     var companyComm = Math.max(0, totalBrokerage - totalBrokerCut);
-    document.getElementById('companyCommDisplay').textContent = '₹' + companyComm.toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    var companyDisplay = document.getElementById('companyCommDisplay');
+    if (companyDisplay instanceof HTMLElement)
+        companyDisplay.textContent = '₹' + companyComm.toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
 
+/** @@returns {void} */
 function saveBrokerage() {
+    /** @@type {Array<{brokerId: number, chainSide: 'Customer'|'Property', commissionType: string, commissionValue: number, commissionAmount: number}>} */
     var brokerages = [];
     document.querySelectorAll('.broker-row').forEach(function(row) {
         var typeEl = row.querySelector('select');
         var valEl = row.querySelector('.comm-value');
+        var brokerIdInput = row.querySelector('.broker-id');
+        if (!(typeEl instanceof HTMLSelectElement) || !(valEl instanceof HTMLInputElement)
+            || !(brokerIdInput instanceof HTMLInputElement)) return;
         var val = parseFloat(valEl.value) || 0;
         var type = typeEl.value;
         var amount = type === 'Fixed' ? val : (totalBrokerage * val / 100);
         brokerages.push({
-            brokerId: parseInt(row.querySelector('.broker-id').value),
-            chainSide: row.dataset.side === 'customer' ? 'Customer' : 'Property',
+            brokerId: parseInt(brokerIdInput.value, 10),
+            chainSide: row.getAttribute('data-side') === 'customer' ? 'Customer' : 'Property',
             commissionType: type,
             commissionValue: val,
             commissionAmount: amount
         });
     });
-    $.ajax({
-        url: '/Deal/SaveBrokerage/@Model.DealId',
-        type: 'POST',
-        contentType: 'application/json',
-        data: JSON.stringify(brokerages),
-        success: function() {
-            window.location.href = '/Deal/Details/@Model.DealId';
-        }
+    fetch('/Deal/SaveBrokerage/@Model.DealId', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(brokerages)
+    }).then(function(response) {
+        if (!response.ok) throw new Error('Brokerage distribution could not be saved.');
+        window.location.href = '/Deal/Details/@Model.DealId';
+    }).catch(function(error) {
+        console.error('Unable to save brokerage distribution.', error);
+        alert('Brokerage distribution could not be saved. Please try again.');
     });
 }
 
-$(document).ready(recalculate);
+recalculate();
 </script>
 }

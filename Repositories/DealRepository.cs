@@ -50,6 +50,53 @@ namespace JayMatajiGroups.Repositories
                 }, commandType: System.Data.CommandType.StoredProcedure);
         }
 
+        public async Task SaveBrokeragesAsync(int dealId, IReadOnlyList<DealBrokerage> brokerages)
+        {
+            using var conn = _db.CreateConnection();
+            var parameters = new DynamicParameters();
+            parameters.Add("DealId", dealId);
+            parameters.Add("TotalBrokerCut", brokerages.Sum(item => item.CommissionAmount));
+            var rows = string.Join(", ", brokerages.Select((item, index) =>
+            {
+                parameters.Add($"BrokerId{index}", item.BrokerId);
+                parameters.Add($"ChainSide{index}", item.ChainSide);
+                parameters.Add($"CommissionType{index}", item.CommissionType);
+                parameters.Add($"CommissionValue{index}", item.CommissionValue);
+                parameters.Add($"CommissionAmount{index}", item.CommissionAmount);
+                return $"(@DealId, @BrokerId{index}, @ChainSide{index}, @CommissionType{index}, @CommissionValue{index}, @CommissionAmount{index})";
+            }));
+
+            var sql = @"SET NOCOUNT ON;
+                        DECLARE @DealTotalBrokerage DECIMAL(15,2);
+                        BEGIN TRY
+                            BEGIN TRANSACTION;
+                            SELECT @DealTotalBrokerage = TotalBrokerage
+                            FROM dbo.Deals WITH (UPDLOCK, HOLDLOCK) WHERE DealId = @DealId;
+                            DELETE FROM dbo.DealBrokerage WHERE DealId = @DealId;";
+            if (rows.Length > 0)
+            {
+                sql += @"
+                            INSERT INTO dbo.DealBrokerage
+                                (DealId, BrokerId, ChainSide, CommissionType, CommissionValue, CommissionAmount)
+                            VALUES " + rows + ";";
+            }
+            sql += @"
+                            IF @DealTotalBrokerage IS NOT NULL
+                                UPDATE dbo.Deals
+                                SET CompanyCommission = CASE
+                                    WHEN @DealTotalBrokerage - @TotalBrokerCut > 0
+                                    THEN @DealTotalBrokerage - @TotalBrokerCut ELSE 0 END
+                                WHERE DealId = @DealId;
+                            COMMIT TRANSACTION;
+                        END TRY
+                        BEGIN CATCH
+                            IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+                            THROW;
+                        END CATCH;";
+
+            await conn.ExecuteAsync(sql, parameters);
+        }
+
         public async Task RecordPaymentAsync(BrokerPayment p)
         {
             using var conn = _db.CreateConnection();

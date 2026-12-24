@@ -39,9 +39,16 @@
                         <td>
                             <div class="d-flex gap-1">
                                 @if (!string.IsNullOrEmpty(f.CustomerWhatsApp)) {
-                                    <a href="https://wa.me/91@f.CustomerWhatsApp.Replace(" ", "")" target="_blank" class="btn-whatsapp py-1 px-2 rounded">
-                                        <i class="fab fa-whatsapp"></i>
-                                    </a>
+                                    var waLink = WhatsAppHelper.Link(f.CustomerWhatsApp);
+                                    if (waLink is not null) {
+                                        <a href="@(waLink)" target="_blank" rel="noopener" class="btn-whatsapp py-1 px-2 rounded">
+                                            <i class="fab fa-whatsapp"></i>
+                                        </a>
+                                    } else {
+                                        <button type="button" class="btn-whatsapp py-1 px-2 rounded" disabled title="Invalid mobile number">
+                                            <i class="fab fa-whatsapp"></i>
+                                        </button>
+                                    }
                                 }
                                 @if (f.Status == "Pending") {
                                     <button class="btn btn-sm btn-success" onclick="completeFollowUp(@f.FollowUpId)">
@@ -87,20 +94,48 @@
 
 @section Scripts {
 <script>
-var completeModal = new bootstrap.Modal(document.getElementById('completeModal'));
+// @@ts-check
+var completeModalElement = document.getElementById('completeModal');
+if (!(completeModalElement instanceof HTMLElement)) throw new Error('Follow-up completion modal is missing.');
+var completeModal = new window.bootstrap.Modal(completeModalElement);
+
+/** @@param {string} id @@returns {HTMLInputElement} */
+function requiredFollowUpInput(id) {
+    var element = document.getElementById(id);
+    if (!(element instanceof HTMLInputElement)) throw new Error('Required follow-up input is missing: ' + id);
+    return element;
+}
+
+/** @@param {string} id @@returns {HTMLTextAreaElement} */
+function requiredFollowUpTextarea(id) {
+    var element = document.getElementById(id);
+    if (!(element instanceof HTMLTextAreaElement)) throw new Error('Required follow-up notes field is missing: ' + id);
+    return element;
+}
+
+/** @@param {number} id */
 function completeFollowUp(id) {
-    document.getElementById('followUpIdInput').value = id;
+    requiredFollowUpInput('followUpIdInput').value = String(id);
     completeModal.show();
 }
+/** @@returns {void} */
 function submitComplete() {
-    var id = document.getElementById('followUpIdInput').value;
-    var notes = document.getElementById('callNotesInput').value;
-    var nextDate = document.getElementById('nextDateInput').value;
-    $.post('/FollowUp/Complete', {
-        followUpId: id, callNotes: notes, nextFollowUpDate: nextDate
-    }, function() {
+    var id = requiredFollowUpInput('followUpIdInput').value;
+    var notes = requiredFollowUpTextarea('callNotesInput').value;
+    var nextDate = requiredFollowUpInput('nextDateInput').value;
+    fetch('/FollowUp/Complete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+        body: new URLSearchParams({
+            followUpId: id, callNotes: notes, nextFollowUpDate: nextDate
+        })
+    }).then(function(response) {
+        if (!response.ok) throw new Error('Follow-up could not be completed.');
         completeModal.hide();
         location.reload();
+    }).catch(function(error) {
+        console.error('Unable to complete follow-up.', error);
+        alert('Follow-up could not be completed. Please try again.');
     });
 }
 </script>

@@ -30,8 +30,8 @@
                         <td>@r.PropertyType</td>
                         <td>@r.BHK</td>
                         <td class="text-nowrap">
-                            @if (r.BudgetMin != null) { <small>₹@((r.BudgetMin/100000)?.ToString("N1"))L</small> }
-                            @if (r.BudgetMax != null) { <span> – ₹@((r.BudgetMax/100000)?.ToString("N1"))L</span> }
+                            @if (r.BudgetMin != null || !string.IsNullOrWhiteSpace(r.BudgetMinText)) { <small>@r.BudgetMinDisplay</small> }
+                            @if (r.BudgetMax != null || !string.IsNullOrWhiteSpace(r.BudgetMaxText)) { <span> – @r.BudgetMaxDisplay</span> }
                         </td>
                         <td>@r.AreaMin – @r.AreaMax sqft</td>
                         <td>@r.Furnishing</td>

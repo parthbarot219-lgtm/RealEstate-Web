@@ -1,0 +1,52 @@
+CREATE OR ALTER PROCEDURE sp_InsertCustomer
+    @FullName NVARCHAR(200), @Mobile NVARCHAR(20), @WhatsApp NVARCHAR(20),
+    @Email NVARCHAR(200), @CustomerType NVARCHAR(20), @PreferredLocation NVARCHAR(500),
+    @BudgetMin DECIMAL(15,2), @BudgetMax DECIMAL(15,2), @BudgetMinText NVARCHAR(50), @BudgetMaxText NVARCHAR(50),
+    @PropertyType NVARCHAR(100), @BHK NVARCHAR(50), @AreaRequirement NVARCHAR(100), @Furnishing NVARCHAR(50),
+    @Purpose NVARCHAR(200), @SpecialRequirements NVARCHAR(1000),
+    @LeadSource NVARCHAR(100), @FollowUpDate DATE, @Status NVARCHAR(50),
+    @AssignedBrokerId INT, @IsDirectCustomer BIT, @Notes NVARCHAR(1000)
+AS
+BEGIN
+    INSERT INTO Customers (FullName, Mobile, WhatsApp, Email, CustomerType, PreferredLocation,
+        BudgetMin, BudgetMax, BudgetMinText, BudgetMaxText, PropertyType, BHK, AreaRequirement, Furnishing, Purpose,
+        SpecialRequirements, LeadSource, FollowUpDate, Status, AssignedBrokerId, IsDirectCustomer, Notes)
+    VALUES (@FullName, @Mobile, @WhatsApp, @Email, @CustomerType, @PreferredLocation,
+        @BudgetMin, @BudgetMax, @BudgetMinText, @BudgetMaxText, @PropertyType, @BHK, @AreaRequirement, @Furnishing, @Purpose,
+        @SpecialRequirements, @LeadSource, @FollowUpDate, @Status, @AssignedBrokerId, @IsDirectCustomer, @Notes);
+
+    DECLARE @NewId INT = SCOPE_IDENTITY();
+
+    INSERT INTO ActivityLogs (ActivityType, Description, EntityType, EntityId)
+    VALUES ('Customer Added', 'New customer added: ' + @FullName, 'Customer', @NewId);
+
+    SELECT @NewId AS NewCustomerId;
+END
+GO
+
+CREATE OR ALTER PROCEDURE sp_UpdateCustomer
+    @CustomerId INT,
+    @FullName NVARCHAR(200), @Mobile NVARCHAR(20), @WhatsApp NVARCHAR(20),
+    @Email NVARCHAR(200), @CustomerType NVARCHAR(20), @PreferredLocation NVARCHAR(500),
+    @BudgetMin DECIMAL(15,2), @BudgetMax DECIMAL(15,2), @BudgetMinText NVARCHAR(50), @BudgetMaxText NVARCHAR(50),
+    @PropertyType NVARCHAR(100), @BHK NVARCHAR(50), @AreaRequirement NVARCHAR(100), @Furnishing NVARCHAR(50),
+    @Purpose NVARCHAR(200), @SpecialRequirements NVARCHAR(1000),
+    @LeadSource NVARCHAR(100), @FollowUpDate DATE, @Status NVARCHAR(50),
+    @AssignedBrokerId INT, @IsDirectCustomer BIT, @Notes NVARCHAR(1000)
+AS
+BEGIN
+    UPDATE Customers SET
+        FullName = @FullName, Mobile = @Mobile, WhatsApp = @WhatsApp,
+        Email = @Email, CustomerType = @CustomerType, PreferredLocation = @PreferredLocation,
+        BudgetMin = @BudgetMin, BudgetMax = @BudgetMax, BudgetMinText = @BudgetMinText, BudgetMaxText = @BudgetMaxText,
+        PropertyType = @PropertyType, BHK = @BHK, AreaRequirement = @AreaRequirement, Furnishing = @Furnishing,
+        Purpose = @Purpose, SpecialRequirements = @SpecialRequirements,
+        LeadSource = @LeadSource, FollowUpDate = @FollowUpDate, Status = @Status,
+        AssignedBrokerId = @AssignedBrokerId, IsDirectCustomer = @IsDirectCustomer,
+        Notes = @Notes, UpdatedAt = GETDATE()
+    WHERE CustomerId = @CustomerId;
+
+    INSERT INTO ActivityLogs (ActivityType, Description, EntityType, EntityId)
+    VALUES ('Customer Updated', 'Customer updated: ' + @FullName, 'Customer', @CustomerId);
+END
+GO

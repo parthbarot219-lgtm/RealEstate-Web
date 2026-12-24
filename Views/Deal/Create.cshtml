@@ -75,11 +75,19 @@
 
 @section Scripts {
 <script>
+/** @@param {string} id @@returns {HTMLInputElement} */
+function requiredDealInput(id) {
+    var element = document.getElementById(id);
+    if (!(element instanceof HTMLInputElement)) throw new Error('Required deal input is missing: ' + id);
+    return element;
+}
+
+/** @@returns {void} */
 function calcBrokerage() {
-    var amt = parseFloat(document.getElementById('dealAmount').value) || 0;
-    var pct = parseFloat(document.getElementById('brokerPct').value) || 0;
+    var amt = parseFloat(requiredDealInput('dealAmount').value) || 0;
+    var pct = parseFloat(requiredDealInput('brokerPct').value) || 0;
     var total = (amt * pct / 100).toFixed(2);
-    document.getElementById('totalBrokerageDisplay').value = '₹' + parseFloat(total).toLocaleString('en-IN');
+    requiredDealInput('totalBrokerageDisplay').value = '₹' + parseFloat(total).toLocaleString('en-IN');
 }
 calcBrokerage();
 </script>

@@ -35,13 +35,18 @@
                         <td>
                             @e.Mobile
                             @if (!string.IsNullOrEmpty(e.WhatsApp)) {
-                                <a href="https://wa.me/91@e.WhatsApp.Replace(" ", "")" target="_blank" class="btn-whatsapp py-1 px-2 rounded ms-1" style="font-size:11px;"><i class="fab fa-whatsapp"></i></a>
+                                var waLink = WhatsAppHelper.Link(e.WhatsApp);
+                                if (waLink is not null) {
+                                    <a href="@(waLink)" target="_blank" rel="noopener" class="btn-whatsapp py-1 px-2 rounded ms-1" style="font-size:11px;"><i class="fab fa-whatsapp"></i></a>
+                                } else {
+                                    <button type="button" class="btn-whatsapp py-1 px-2 rounded ms-1" style="font-size:11px;" disabled title="Invalid mobile number"><i class="fab fa-whatsapp"></i></button>
+                                }
                             }
                         </td>
                         <td>@e.PropertyType @e.BHK</td>
                         <td>@e.Location</td>
                         <td>
-                            @if (e.ExpectedPrice.HasValue || e.ExpectedRent.HasValue) {
+                            @if (e.ExpectedPrice.HasValue || e.ExpectedRent.HasValue || !string.IsNullOrWhiteSpace(e.ExpectedPriceText) || !string.IsNullOrWhiteSpace(e.ExpectedRentText)) {
                                 <small class="fw-bold" style="color:var(--primary)">@e.PriceDisplay</small>
                             } else {
                                 <small class="text-muted">Not provided</small>

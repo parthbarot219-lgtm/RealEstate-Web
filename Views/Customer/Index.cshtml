@@ -79,17 +79,24 @@
                             <div>@c.Mobile</div>
                             @if (!string.IsNullOrEmpty(c.WhatsApp))
                             {
-                                <a href="https://wa.me/91@c.WhatsApp.Replace(" ", "")" target="_blank" class="btn-whatsapp py-1 px-2" style="font-size:11px;">
-                                    <i class="fab fa-whatsapp"></i>
-                                </a>
+                                var waLink = WhatsAppHelper.Link(c.WhatsApp);
+                                if (waLink is not null) {
+                                    <a href="@(waLink)" target="_blank" rel="noopener" class="btn-whatsapp py-1 px-2" style="font-size:11px;">
+                                        <i class="fab fa-whatsapp"></i>
+                                    </a>
+                                } else {
+                                    <button type="button" class="btn-whatsapp py-1 px-2" style="font-size:11px;" disabled title="Invalid mobile number">
+                                        <i class="fab fa-whatsapp"></i>
+                                    </button>
+                                }
                             }
                         </td>
                         <td><span class="badge bg-primary">@c.CustomerType</span></td>
                         <td>@c.PreferredLocation</td>
                         <td class="text-nowrap">
-                            @if (c.BudgetMin.HasValue || c.BudgetMax.HasValue)
+                            @if (c.BudgetMin.HasValue || c.BudgetMax.HasValue || !string.IsNullOrWhiteSpace(c.BudgetMinText) || !string.IsNullOrWhiteSpace(c.BudgetMaxText))
                             {
-                                <small>₹@((c.BudgetMin/100000)?.ToString("N1"))L – ₹@((c.BudgetMax/100000)?.ToString("N1"))L</small>
+                                <small>@c.BudgetMinDisplay – @c.BudgetMaxDisplay</small>
                             }
                         </td>
                         <td>

@@ -1,18 +1,18 @@
 // @ts-check
 
 (function () {
-/** @param {string} language @returns {language is 'en'|'gu'|'hi'} */
+/** @param {string} language @returns {language is ('en'|'gu'|'hi')} */
 function isFormLanguage(language) {
   return language === 'en' || language === 'gu' || language === 'hi';
 }
 
 /** @param {string} language */
 function switchLang(language) {
-  if (!isFormLanguage(language)) return;
-  var translations = window.JMI18n[language];
-  window.JMApplyLang(language);
+  var selectedLanguage = isFormLanguage(language) ? language : 'en';
+  var translations = window.JMI18n[selectedLanguage];
+  window.JMApplyLang(selectedLanguage);
   document.querySelectorAll('.lang-btn').forEach(function (button) {
-    button.classList.toggle('active', button.getAttribute('data-language') === language);
+    button.classList.toggle('active', button.getAttribute('data-language') === selectedLanguage);
   });
   document.querySelectorAll('option[data-i18n]').forEach(function (element) {
     var key = element.getAttribute('data-i18n');
@@ -20,6 +20,34 @@ function switchLang(language) {
   });
 }
 window.switchLang = switchLang;
+
+(function initializePriceFields() {
+  const purpose = document.getElementById('propertyPurposeSelect');
+  if (!(purpose instanceof HTMLSelectElement)) return;
+  const purposeSelect = purpose;
+
+  function applyPurpose() {
+    var sale = purposeSelect.value === 'For Sale' || purposeSelect.value === 'For Sale & Rent';
+    var rent = purposeSelect.value === 'For Rent' || purposeSelect.value === 'For Sale & Rent';
+    /** @type {Array<[string, boolean]>} */
+    var visibility = [
+      ['.enquiry-sale-price', sale],
+      ['.enquiry-rent-price', rent],
+      ['.enquiry-rent-maintenance', rent]
+    ];
+    visibility.forEach(function (entry) {
+      var container = document.querySelector(entry[0]);
+      if (!(container instanceof HTMLElement)) return;
+      container.style.display = entry[1] ? '' : 'none';
+      container.querySelectorAll('input').forEach(function (input) {
+        input.disabled = !entry[1];
+      });
+    });
+  }
+
+  purposeSelect.addEventListener('change', applyPurpose);
+  applyPurpose();
+})();
 
 document.querySelectorAll('.lang-btn[data-language]').forEach(function (button) {
   button.addEventListener('click', function () {
@@ -29,40 +57,36 @@ document.querySelectorAll('.lang-btn[data-language]').forEach(function (button) 
 });
 
 (function initializeEnquiryMedia() {
-  const zoneElement = /** @type {HTMLDivElement|null} */ (document.getElementById('uploadZone'));
-  const inputElement = /** @type {HTMLInputElement|null} */ (document.getElementById('mediaInput'));
-  const gridElement = /** @type {HTMLDivElement|null} */ (document.getElementById('previewGrid'));
-  const errorElementNode = /** @type {HTMLDivElement|null} */ (document.getElementById('uploadErrorMsg'));
-  const clearElementNode = /** @type {HTMLDivElement|null} */ (document.getElementById('clearAllWrap'));
-  if (zoneElement === null || inputElement === null || gridElement === null
-      || errorElementNode === null || clearElementNode === null) return;
-  /** @type {HTMLDivElement} */
-  const zone = zoneElement;
-  /** @type {HTMLInputElement} */
-  const input = inputElement;
-  /** @type {HTMLDivElement} */
-  const grid = gridElement;
-  /** @type {HTMLDivElement} */
-  const errorElement = errorElementNode;
-  /** @type {HTMLDivElement} */
-  const clearElement = clearElementNode;
+  const zone = document.getElementById('uploadZone');
+  const input = document.getElementById('mediaInput');
+  const grid = document.getElementById('previewGrid');
+  const errorElement = document.getElementById('uploadErrorMsg');
+  const clearElement = document.getElementById('clearAllWrap');
+  if (!(zone instanceof HTMLDivElement) || !(input instanceof HTMLInputElement)
+      || !(grid instanceof HTMLDivElement) || !(errorElement instanceof HTMLDivElement)
+      || !(clearElement instanceof HTMLDivElement)) return;
+  const mediaZone = zone;
+  const mediaInput = input;
+  const previewGrid = grid;
+  const uploadError = errorElement;
+  const clearAllElement = clearElement;
 
   /** @type {File[]} */
   var selectedFiles = [];
   var maxSize = 10 * 1024 * 1024;
   var allowedExtension = /\.(jpg|jpeg|png|webp|mp4|mov|webm)$/i;
 
-  zone.addEventListener('dragover', function (event) {
+  mediaZone.addEventListener('dragover', function (event) {
     event.preventDefault();
-    zone.classList.add('drag-over');
+    mediaZone.classList.add('drag-over');
   });
-  zone.addEventListener('dragleave', function () { zone.classList.remove('drag-over'); });
-  zone.addEventListener('drop', function (event) {
+  mediaZone.addEventListener('dragleave', function () { mediaZone.classList.remove('drag-over'); });
+  mediaZone.addEventListener('drop', function (event) {
     event.preventDefault();
-    zone.classList.remove('drag-over');
+    mediaZone.classList.remove('drag-over');
     if (event.dataTransfer) handleFiles(event.dataTransfer.files);
   });
-  input.addEventListener('change', function (event) {
+  mediaInput.addEventListener('change', function (event) {
     var target = event.currentTarget;
     if (!(target instanceof HTMLInputElement) || !target.files) return;
     handleFiles(target.files);
@@ -73,7 +97,7 @@ document.querySelectorAll('.lang-btn[data-language]').forEach(function (button) 
     var savedLanguage = localStorage.getItem('jm_lang') || 'en';
     var language = isFormLanguage(savedLanguage) ? savedLanguage : 'en';
     var translations = window.JMI18n[language];
-    errorElement.style.display = 'none';
+    uploadError.style.display = 'none';
     Array.from(files).forEach(function (file) {
       if (!(file instanceof File)) return;
       if (!allowedExtension.test(file.name)) {
@@ -127,7 +151,7 @@ document.querySelectorAll('.lang-btn[data-language]').forEach(function (button) 
       if (target instanceof HTMLButtonElement) removeFile(Number(target.dataset.idx));
     });
     item.appendChild(removeButton);
-    grid.appendChild(item);
+    previewGrid.appendChild(item);
   }
 
   /** @param {number} index */
@@ -149,20 +173,20 @@ document.querySelectorAll('.lang-btn[data-language]').forEach(function (button) 
     syncInputFiles();
     renderPreviews();
   }
-  var clearButton = clearElement.querySelector('[data-clear-media]');
+  var clearButton = clearAllElement.querySelector('[data-clear-media]');
   if (clearButton instanceof HTMLButtonElement) {
     clearButton.addEventListener('click', clearAllFiles);
   }
   window.clearAllFiles = clearAllFiles;
 
   function renderPreviews() {
-    grid.querySelectorAll('img, video').forEach(function (element) {
+    previewGrid.querySelectorAll('img, video').forEach(function (element) {
       if ((element instanceof HTMLImageElement || element instanceof HTMLVideoElement)
           && element.src.indexOf('blob:') === 0) URL.revokeObjectURL(element.src);
     });
-    grid.innerHTML = '';
+    previewGrid.innerHTML = '';
     selectedFiles.forEach(function (file, index) { addPreview(file, index); });
-    clearElement.style.display = selectedFiles.length ? 'block' : 'none';
+    clearAllElement.style.display = selectedFiles.length ? 'block' : 'none';
   }
 
   function syncInputFiles() {
@@ -173,7 +197,7 @@ document.querySelectorAll('.lang-btn[data-language]').forEach(function (button) 
     try {
       var transfer = new DataTransfer();
       selectedFiles.forEach(function (file) { transfer.items.add(file); });
-      input.files = transfer.files;
+      mediaInput.files = transfer.files;
     } catch (error) {
       showError('Your browser could not prepare the selected media for upload. Please try the file picker or a supported browser.');
       console.error('Unable to synchronize property enquiry media files.', error);
@@ -182,9 +206,9 @@ document.querySelectorAll('.lang-btn[data-language]').forEach(function (button) 
 
   /** @param {string} message */
   function showError(message) {
-    errorElement.textContent = message;
-    errorElement.style.display = 'block';
-    setTimeout(function () { errorElement.style.display = 'none'; }, 5000);
+    uploadError.textContent = message;
+    uploadError.style.display = 'block';
+    setTimeout(function () { uploadError.style.display = 'none'; }, 5000);
   }
 
   var savedLanguage = localStorage.getItem('jm_lang') || 'en';

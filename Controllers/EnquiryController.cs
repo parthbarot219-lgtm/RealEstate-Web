@@ -22,10 +22,18 @@ namespace JayMatajiGroups.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Index(CustomerEnquiry model)
         {
-            if (!ModelState.IsValid) return View(model);
+            var warnings = new List<string>();
+            model.BudgetFrom = PriceParser.Parse(model.BudgetFromText, "Budget From", warnings, 9_999_999_999_999.99m);
+            model.BudgetTo = PriceParser.Parse(model.BudgetToText, "Budget To", warnings, 9_999_999_999_999.99m);
+            if (!ModelState.IsValid)
+            {
+                ViewBag.PriceWarning = PriceParser.WarningMessage(warnings);
+                return View(model);
+            }
             model.IPAddress = HttpContext.Connection.RemoteIpAddress?.ToString();
             var id = await _enquiryRepo.InsertCustomerEnquiryAsync(model);
             var enquiry = await _enquiryRepo.GetCustomerEnquiryByIdAsync(id);
+            ViewBag.PriceWarning = PriceParser.WarningMessage(warnings);
             return View("Confirmation", enquiry);
         }
 
@@ -67,10 +75,32 @@ namespace JayMatajiGroups.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Index(PropertyEnquiry model, List<IFormFile>? photos)
         {
+            var warnings = new List<string>();
+            var isSale = model.PropertyPurpose == "For Sale" || model.PropertyPurpose == "For Sale & Rent";
+            var isRent = model.PropertyPurpose == "For Rent" || model.PropertyPurpose == "For Sale & Rent";
+            if (model.PropertyPurpose is not ("For Sale" or "For Rent" or "For Sale & Rent"))
+                ModelState.AddModelError(nameof(model.PropertyPurpose), "Select a valid property purpose.");
+            model.IsRental = isRent;
+            model.ExpectedPrice = isSale ? PriceParser.Parse(model.ExpectedPriceText, "Expected Price", warnings, 9_999_999_999_999.99m) : null;
+            model.ExpectedRent = isRent ? PriceParser.Parse(model.ExpectedRentText, "Expected Rent", warnings, 99_999_999.99m) : null;
+            model.MaintenanceCharges = isRent ? PriceParser.Parse(model.MaintenanceChargesText, "Maintenance Charges", warnings, 99_999_999.99m) : null;
+            if (!isSale)
+            {
+                model.ExpectedPriceText = null;
+                ModelState.Remove(nameof(model.ExpectedPriceText));
+            }
+            if (!isRent)
+            {
+                model.ExpectedRentText = null;
+                model.MaintenanceChargesText = null;
+                ModelState.Remove(nameof(model.ExpectedRentText));
+                ModelState.Remove(nameof(model.MaintenanceChargesText));
+            }
             if (!ModelState.IsValid)
             {
                 ViewBag.IkPublicKey = _ikSettings.PublicKey;
                 ViewBag.IkUrlEndpoint = _ikSettings.UrlEndpoint;
+                ViewBag.PriceWarning = PriceParser.WarningMessage(warnings);
                 return View(model);
             }
 
@@ -143,6 +173,7 @@ namespace JayMatajiGroups.Controllers
                 TempData["UploadErrors"] = string.Join("|", uploadErrors);
 
             var enquiry = await _enquiryRepo.GetPropertyEnquiryByIdAsync(id);
+            ViewBag.PriceWarning = PriceParser.WarningMessage(warnings);
             return View("Confirmation", enquiry);
         }
 
@@ -210,7 +241,9 @@ namespace JayMatajiGroups.Controllers
                 CustomerType = "Buyer",
                 PreferredLocation = enquiry.PreferredLocation,
                 BudgetMin = enquiry.BudgetFrom,
+                BudgetMinText = enquiry.BudgetFromText,
                 BudgetMax = enquiry.BudgetTo,
+                BudgetMaxText = enquiry.BudgetToText,
                 PropertyType = enquiry.PropertyType,
                 BHK = enquiry.BHK,
                 Furnishing = enquiry.Furnishing,
@@ -271,9 +304,12 @@ namespace JayMatajiGroups.Controllers
                 IsDirectOwner = enquiry.SubmitterType == "Owner",
                 PropertyTitle = enquiry.PropertyTitle,
                 PropertyType = enquiry.PropertyType ?? "Flat",
-                PropertyPurpose = enquiry.ExpectedPrice.HasValue && enquiry.ExpectedRent.HasValue
-                    ? "For Sale & Rent"
-                    : enquiry.IsRental ? "For Rent" : "For Sale",
+                PropertyPurpose = !string.IsNullOrWhiteSpace(enquiry.PropertyPurpose)
+                    ? enquiry.PropertyPurpose
+                    : (enquiry.ExpectedPrice.HasValue || !string.IsNullOrWhiteSpace(enquiry.ExpectedPriceText))
+                        && (enquiry.ExpectedRent.HasValue || !string.IsNullOrWhiteSpace(enquiry.ExpectedRentText))
+                            ? "For Sale & Rent"
+                            : enquiry.IsRental ? "For Rent" : "For Sale",
                 Location = enquiry.Location,
                 Address = enquiry.Address,
                 BHK = enquiry.BHK,
@@ -282,12 +318,15 @@ namespace JayMatajiGroups.Controllers
                 PlotArea = enquiry.PlotArea,
                 AreaUnit = enquiry.AreaUnit ?? "Sqft",
                 ExpectedPrice = enquiry.ExpectedPrice,
+                ExpectedPriceText = enquiry.ExpectedPriceText,
                 PriceUnit = enquiry.PriceUnit ?? "Direct",
                 PriceType = enquiry.PriceType ?? "Total",
                 PriceNegotiable = enquiry.PriceNegotiable,
                 MaintenanceCharges = enquiry.MaintenanceCharges,
+                MaintenanceChargesText = enquiry.MaintenanceChargesText,
                 IsRental = enquiry.IsRental,
                 ExpectedRent = enquiry.ExpectedRent,
+                ExpectedRentText = enquiry.ExpectedRentText,
                 Facing = enquiry.Facing,
                 Floor = enquiry.Floor,
                 TotalFloors = enquiry.TotalFloors,

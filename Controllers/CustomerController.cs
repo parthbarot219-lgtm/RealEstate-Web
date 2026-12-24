@@ -1,6 +1,7 @@
 using Dapper;
 using JayMatajiGroups.Models;
 using JayMatajiGroups.Repositories;
+using JayMatajiGroups.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -51,12 +52,15 @@ namespace JayMatajiGroups.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(Customer model)
         {
+            var warnings = ParseBudgetFields(model);
+            TempData["Warning"] = PriceParser.WarningMessage(warnings);
             if (!ModelState.IsValid)
             {
                 ViewBag.Brokers = await _brokerRepo.GetActiveAsync();
                 return View(model);
             }
             var id = await _customerRepo.InsertAsync(model);
+            TempData["Warning"] = PriceParser.WarningMessage(warnings);
             TempData["Success"] = "Customer added successfully!";
             return RedirectToAction("Details", new { id });
         }
@@ -73,12 +77,15 @@ namespace JayMatajiGroups.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(Customer model)
         {
+            var warnings = ParseBudgetFields(model);
+            TempData["Warning"] = PriceParser.WarningMessage(warnings);
             if (!ModelState.IsValid)
             {
                 ViewBag.Brokers = await _brokerRepo.GetActiveAsync();
                 return View(model);
             }
             await _customerRepo.UpdateAsync(model);
+            TempData["Warning"] = PriceParser.WarningMessage(warnings);
             TempData["Success"] = "Customer updated successfully!";
             return RedirectToAction("Details", new { id = model.CustomerId });
         }
@@ -117,9 +124,17 @@ namespace JayMatajiGroups.Controllers
         {
             using var conn = _db.CreateConnection();
             var reqs = await conn.QueryAsync(
-                "SELECT RequirementId, Location, BHK, PropertyType, BudgetMin, BudgetMax FROM CustomerRequirements WHERE CustomerId = @CustomerId AND Status = 'Active'",
+                "SELECT RequirementId, Location, BHK, PropertyType, BudgetMin, BudgetMax, BudgetMinText, BudgetMaxText FROM CustomerRequirements WHERE CustomerId = @CustomerId AND Status = 'Active'",
                 new { CustomerId = customerId });
             return Json(reqs);
+        }
+
+        private static List<string> ParseBudgetFields(Customer model)
+        {
+            var warnings = new List<string>();
+            model.BudgetMin = PriceParser.Parse(model.BudgetMinText, "Budget Min", warnings, 9_999_999_999_999.99m);
+            model.BudgetMax = PriceParser.Parse(model.BudgetMaxText, "Budget Max", warnings, 9_999_999_999_999.99m);
+            return warnings;
         }
 
         private Data.DbContext _db => HttpContext.RequestServices.GetRequiredService<Data.DbContext>();

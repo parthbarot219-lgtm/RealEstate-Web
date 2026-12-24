@@ -27,9 +27,9 @@
     <!-- Language Bar (above header) -->
     <div class="lang-bar">
       <label data-i18n="langLabel">Select Language</label>
-      <button type="button" class="lang-btn active" onclick="switchLang('en',this)">🇬🇧 English</button>
-      <button type="button" class="lang-btn" onclick="switchLang('gu',this)">🇮🇳 ગુજરાતી</button>
-      <button type="button" class="lang-btn" onclick="switchLang('hi',this)">🇮🇳 हिंदी</button>
+      <button type="button" class="lang-btn active" onclick="switchLang('en',event)">🇬🇧 English</button>
+      <button type="button" class="lang-btn" onclick="switchLang('gu',event)">🇮🇳 ગુજરાતી</button>
+      <button type="button" class="lang-btn" onclick="switchLang('hi',event)">🇮🇳 हिंदी</button>
     </div>
 
     <!-- Header -->
@@ -64,6 +64,8 @@ All information submitted will be treated as confidential and used only for the 
       <!-- Form -->
       <form method="post" asp-action="Index" asp-controller="CustomerEnquiry">
         @Html.AntiForgeryToken()
+        <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+        @if (ViewBag.PriceWarning != null) { <div class="alert alert-warning">@ViewBag.PriceWarning</div> }
 
         <!-- Section: Personal Info -->
         <div class="form-sec-heading">
@@ -132,11 +134,11 @@ All information submitted will be treated as confidential and used only for the 
           </div>
           <div class="col-md-3">
             <label class="form-label" data-i18n="budgetFrom">Budget From (₹)</label>
-            <input asp-for="BudgetFrom" type="number" class="form-control" data-i18n-ph="budgetFromPh" placeholder="Min budget" />
+            <input asp-for="BudgetFromText" type="text" maxlength="50" class="form-control" data-i18n-ph="budgetFromPh" placeholder="e.g. 10 Lakh" />
           </div>
           <div class="col-md-3">
             <label class="form-label" data-i18n="budgetTo">Budget To (₹)</label>
-            <input asp-for="BudgetTo" type="number" class="form-control" data-i18n-ph="budgetToPh" placeholder="Max budget" />
+            <input asp-for="BudgetToText" type="text" maxlength="50" class="form-control" data-i18n-ph="budgetToPh" placeholder="e.g. 1 Cr" />
           </div>
           <div class="col-md-3">
             <label class="form-label" data-i18n="areaRequired">Area Required</label>
@@ -180,16 +182,25 @@ All information submitted will be treated as confidential and used only for the 
 
 <script src="~/js/form-i18n.js"></script>
 <script>
-function switchLang(lang, btn) {
+// @@ts-check
+/** @@param {string} language @@returns {language is ('en'|'gu'|'hi')} */
+function isFormLanguage(language) {
+  return language === 'en' || language === 'gu' || language === 'hi';
+}
+
+/** @@param {'en'|'gu'|'hi'} lang @@param {Event|HTMLElement} source */
+function switchLang(lang, source) {
+  var selectedLanguage = isFormLanguage(lang) ? lang : 'en';
+  var button = source instanceof Event ? source.currentTarget : source;
+  if (!(button instanceof HTMLElement)) return;
   document.querySelectorAll('.lang-btn').forEach(function(b) { b.classList.remove('active'); });
-  btn.classList.add('active');
+  button.classList.add('active');
 
   // Update select option text
-  var t = window.JMI18n[lang];
-  if (!t) return;
+  var t = window.JMI18n[selectedLanguage];
 
   // Apply all data-i18n text nodes and placeholders
-  window.JMApplyLang(lang);
+  window.JMApplyLang(selectedLanguage);
 
   // Also update <option> tags that have data-i18n
   document.querySelectorAll('option[data-i18n]').forEach(function(el) {
@@ -201,7 +212,8 @@ function switchLang(lang, btn) {
 // Restore saved language
 (function() {
   var saved = localStorage.getItem('jm_lang') || 'en';
+  if (!isFormLanguage(saved)) return;
   var btn = document.querySelector('.lang-btn[onclick*="\'' + saved + '\'"]');
-  if (btn) switchLang(saved, btn);
+  if (btn instanceof HTMLElement) switchLang(saved, btn);
 })();
 </script>

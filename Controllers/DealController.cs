@@ -1,5 +1,3 @@
-using Dapper;
-using JayMatajiGroups.Data;
 using JayMatajiGroups.Models;
 using JayMatajiGroups.Repositories;
 using JayMatajiGroups.Services;
@@ -16,18 +14,16 @@ namespace JayMatajiGroups.Controllers
         private readonly PropertyRepository _propertyRepo;
         private readonly BrokerRepository _brokerRepo;
         private readonly BrokerageCalculatorService _calcService;
-        private readonly DbContext _db;
 
         public DealController(DealRepository dealRepo, CustomerRepository customerRepo,
             PropertyRepository propertyRepo, BrokerRepository brokerRepo,
-            BrokerageCalculatorService calcService, DbContext db)
+            BrokerageCalculatorService calcService)
         {
             _dealRepo = dealRepo;
             _customerRepo = customerRepo;
             _propertyRepo = propertyRepo;
             _brokerRepo = brokerRepo;
             _calcService = calcService;
-            _db = db;
         }
 
         public async Task<IActionResult> Index()
@@ -103,26 +99,10 @@ namespace JayMatajiGroups.Controllers
         [HttpPost]
         public async Task<IActionResult> SaveBrokerage(int dealId, [FromBody] List<DealBrokerage> brokerages)
         {
-            // Delete existing and re-insert
-            using var conn = _db.CreateConnection();
-            await conn.ExecuteAsync("DELETE FROM DealBrokerage WHERE DealId = @DealId", new { DealId = dealId });
+            foreach (var brokerage in brokerages)
+                brokerage.DealId = dealId;
 
-            decimal totalBrokerCut = 0;
-            foreach (var b in brokerages)
-            {
-                b.DealId = dealId;
-                await _dealRepo.AddBrokerageAsync(b);
-                totalBrokerCut += b.CommissionAmount;
-            }
-
-            var (deal, _) = await _dealRepo.GetByIdAsync(dealId);
-            if (deal != null)
-            {
-                decimal companyComm = Math.Max(0, deal.TotalBrokerage - totalBrokerCut);
-                await conn.ExecuteAsync("UPDATE Deals SET CompanyCommission = @CompanyCommission WHERE DealId = @DealId",
-                    new { CompanyCommission = companyComm, DealId = dealId });
-            }
-
+            await _dealRepo.SaveBrokeragesAsync(dealId, brokerages);
             return Json(new { success = true });
         }
 

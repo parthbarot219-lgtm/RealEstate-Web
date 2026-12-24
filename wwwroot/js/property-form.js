@@ -59,22 +59,31 @@ function applyPurpose(value) {
 function updatePricingSummary(value) {
   var priceInput = document.getElementById('expectedPriceInput');
   var rentInput = document.getElementById('expectedRentInput');
-  var price = priceInput instanceof HTMLInputElement ? parseFloat(priceInput.value) || 0 : 0;
-  var rent = rentInput instanceof HTMLInputElement ? parseFloat(rentInput.value) || 0 : 0;
+  var price = priceInput instanceof HTMLInputElement ? priceInput.value.trim() : '';
+  var rent = rentInput instanceof HTMLInputElement ? rentInput.value.trim() : '';
+  var safePrice = escapePriceText(price);
+  var safeRent = escapePriceText(rent);
   var html = '';
   if (value === 'For Sale') {
-    html = price > 0
-      ? '<span class="fw-bold text-primary fs-5">₹' + (price / 100000).toFixed(2) + ' L</span><br/><small class="text-muted">Selling price</small>'
+    html = price
+      ? '<span class="fw-bold text-primary fs-5">' + safePrice + '</span><br/><small class="text-muted">Selling price</small>'
       : '<small class="text-muted">Enter selling price above.</small>';
   } else if (value === 'For Rent') {
-    html = rent > 0
-      ? '<span class="fw-bold text-success fs-5">₹' + rent.toLocaleString('en-IN') + '/mo</span><br/><small class="text-muted">Monthly rent</small>'
+    html = rent
+      ? '<span class="fw-bold text-success fs-5">' + safeRent + '/mo</span><br/><small class="text-muted">Monthly rent</small>'
       : '<small class="text-muted">Enter monthly rent above.</small>';
   } else if (value === 'For Sale & Rent') {
-    html = (price > 0 ? '<div><span class="fw-bold text-primary">₹' + (price / 100000).toFixed(2) + ' L</span> <small class="text-muted">sale</small></div>' : '')
-      + (rent > 0 ? '<div><span class="fw-bold text-success">₹' + rent.toLocaleString('en-IN') + '/mo</span> <small class="text-muted">rent</small></div>' : '')
+    html = (price ? '<div><span class="fw-bold text-primary">' + safePrice + '</span> <small class="text-muted">sale</small></div>' : '')
+      + (rent ? '<div><span class="fw-bold text-success">' + safeRent + '/mo</span> <small class="text-muted">rent</small></div>' : '')
       + (!price && !rent ? '<small class="text-muted">Enter prices above.</small>' : '');
   }
   var summary = document.getElementById('pricingSummary');
   if (summary) summary.innerHTML = html || '<div class="text-muted small">Select a purpose first.</div>';
+}
+
+/** @param {string} value */
+function escapePriceText(value) {
+  /** @type {Record<string, string>} */
+  var entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  return value.replace(/[&<>"']/g, function (character) { return entities[character]; });
 }

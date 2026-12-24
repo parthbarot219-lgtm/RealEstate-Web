@@ -44,7 +44,7 @@
                     <tr><td class="text-muted">Type</td><td>@Model.PropertyType</td></tr>
                     <tr><td class="text-muted">Location</td><td>@Model.PreferredLocation</td></tr>
                     <tr><td class="text-muted">BHK</td><td>@Model.BHK</td></tr>
-                    <tr><td class="text-muted">Budget</td><td>₹@((Model.BudgetFrom/100000)?.ToString("N1"))L – ₹@((Model.BudgetTo/100000)?.ToString("N1"))L</td></tr>
+                    <tr><td class="text-muted">Budget</td><td>@Model.BudgetFromDisplay – @Model.BudgetToDisplay</td></tr>
                     <tr><td class="text-muted">Area</td><td>@Model.AreaRequired</td></tr>
                     <tr><td class="text-muted">Furnishing</td><td>@Model.Furnishing</td></tr>
                     <tr><td class="text-muted">Facing</td><td>@Model.Facing</td></tr>

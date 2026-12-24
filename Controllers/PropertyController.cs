@@ -77,6 +77,8 @@ namespace JayMatajiGroups.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(Property model, List<IFormFile>? photos)
         {
+            var warnings = ParsePriceFields(model);
+            TempData["Warning"] = PriceParser.WarningMessage(warnings);
             if (!ModelState.IsValid)
             {
                 ViewBag.Brokers = await _brokerRepo.GetActiveAsync();
@@ -90,6 +92,7 @@ namespace JayMatajiGroups.Controllers
                 ? await UploadPhotosAsync(id, photos)
                 : new List<string>();
 
+            TempData["Warning"] = PriceParser.WarningMessage(warnings);
             SetUploadResultMessages(uploadErrors, "Property added successfully!");
             return RedirectToAction("Details", new { id });
         }
@@ -111,6 +114,8 @@ namespace JayMatajiGroups.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(Property model, List<IFormFile>? photos)
         {
+            var warnings = ParsePriceFields(model);
+            TempData["Warning"] = PriceParser.WarningMessage(warnings);
             if (!ModelState.IsValid)
             {
                 ViewBag.Brokers = await _brokerRepo.GetActiveAsync();
@@ -124,6 +129,7 @@ namespace JayMatajiGroups.Controllers
                 ? await UploadPhotosAsync(model.PropertyId, photos)
                 : new List<string>();
 
+            TempData["Warning"] = PriceParser.WarningMessage(warnings);
             SetUploadResultMessages(uploadErrors, "Property updated!");
             return RedirectToAction("Details", new { id = model.PropertyId });
         }
@@ -332,6 +338,16 @@ namespace JayMatajiGroups.Controllers
             }
 
             return errors;
+        }
+
+        private static List<string> ParsePriceFields(Property model)
+        {
+            var warnings = new List<string>();
+            model.ExpectedPrice = PriceParser.Parse(model.ExpectedPriceText, "Selling Price", warnings, 9_999_999_999_999.99m);
+            model.ExpectedRent = PriceParser.Parse(model.ExpectedRentText, "Monthly Rent", warnings, 99_999_999.99m);
+            model.SecurityDeposit = PriceParser.Parse(model.SecurityDepositText, "Security Deposit", warnings, 9_999_999_999_999.99m);
+            model.MaintenanceCharges = PriceParser.Parse(model.MaintenanceChargesText, "Maintenance Charges", warnings, 99_999_999.99m);
+            return warnings;
         }
 
         private void SetUploadResultMessages(IReadOnlyCollection<string> errors, string successMessage)

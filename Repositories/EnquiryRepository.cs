@@ -13,14 +13,34 @@ namespace JayMatajiGroups.Repositories
         public async Task<int> InsertCustomerEnquiryAsync(CustomerEnquiry e)
         {
             using var conn = _db.CreateConnection();
-            var result = await conn.QueryFirstOrDefaultAsync<dynamic>("sp_InsertCustomerEnquiry",
+            return await conn.QuerySingleAsync<int>(
+                @"SET NOCOUNT ON;
+                  DECLARE @NewEnquiry TABLE (NewEnquiryId INT);
+                  BEGIN TRY
+                      BEGIN TRANSACTION;
+                      INSERT INTO @NewEnquiry (NewEnquiryId)
+                      EXEC dbo.sp_InsertCustomerEnquiry
+                          @FullName, @Mobile, @WhatsApp, @Email, @Purpose, @PropertyType,
+                          @PreferredLocation, @BudgetFrom, @BudgetTo, @BHK, @AreaRequired,
+                          @Furnishing, @Facing, @AdditionalRequirements, @PreferredContactTime, @IPAddress;
+                      DECLARE @EnquiryId INT = (SELECT NewEnquiryId FROM @NewEnquiry);
+                      UPDATE dbo.CustomerEnquiries
+                      SET BudgetFromText = @BudgetFromText, BudgetToText = @BudgetToText
+                      WHERE EnquiryId = @EnquiryId;
+                      COMMIT TRANSACTION;
+                      SELECT @EnquiryId;
+                  END TRY
+                  BEGIN CATCH
+                      IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+                      THROW;
+                  END CATCH;",
                 new
                 {
                     e.FullName, e.Mobile, e.WhatsApp, e.Email, e.Purpose, e.PropertyType,
                     e.PreferredLocation, e.BudgetFrom, e.BudgetTo, e.BHK, e.AreaRequired,
-                    e.Furnishing, e.Facing, e.AdditionalRequirements, e.PreferredContactTime, e.IPAddress
-                }, commandType: System.Data.CommandType.StoredProcedure);
-            return result?.NewEnquiryId ?? 0;
+                    e.Furnishing, e.Facing, e.AdditionalRequirements, e.PreferredContactTime,
+                    e.IPAddress, e.BudgetFromText, e.BudgetToText
+                });
         }
 
         public async Task<IEnumerable<CustomerEnquiry>> GetAllCustomerEnquiriesAsync(string? status = null)
@@ -57,30 +77,56 @@ namespace JayMatajiGroups.Repositories
         public async Task<int> InsertPropertyEnquiryAsync(PropertyEnquiry e)
         {
             using var conn = _db.CreateConnection();
-
-            // Use inline SQL so the INSERT works regardless of which stored procedure
-            // version is currently deployed in the database.
-            // New columns (PropertyTitle, PlotArea, etc.) are inserted only when they
-            // already exist – the INSERT list must match the SP/table in the DB.
-            // After running migration 07, this will include all new fields.
-            var newId = await conn.QuerySingleAsync<int>(
-                @"INSERT INTO PropertyEnquiries (
-                    SubmitterName, Mobile, WhatsApp, Email, SubmitterType,
-                    PropertyType, Location, Address, BHK,
-                    CarpetArea, BuiltUpArea, ExpectedPrice,
-                    IsRental, ExpectedRent,
-                    Facing, Floor, TotalFloors,
-                    Furnishing, ParkingType, AgeOfProperty,
-                    VideoLink, Description, BrokerChainDetails, IPAddress)
-                  VALUES (
-                    @SubmitterName, @Mobile, @WhatsApp, @Email, @SubmitterType,
-                    @PropertyType, @Location, @Address, @BHK,
-                    @CarpetArea, @BuiltUpArea, @ExpectedPrice,
-                    @IsRental, @ExpectedRent,
-                    @Facing, @Floor, @TotalFloors,
-                    @Furnishing, @ParkingType, @AgeOfProperty,
-                    @VideoLink, @Description, @BrokerChainDetails, @IPAddress);
-                  SELECT CAST(SCOPE_IDENTITY() AS INT);",
+            return await conn.QuerySingleAsync<int>(
+                @"SET NOCOUNT ON;
+                  DECLARE @InsertedEnquiry TABLE (EnquiryId INT);
+                  BEGIN TRY
+                      BEGIN TRANSACTION;
+                      INSERT INTO dbo.PropertyEnquiries (
+                          SubmitterName, Mobile, WhatsApp, Email, SubmitterType,
+                          PropertyType, Location, Address, BHK, PropertyPurpose,
+                          CarpetArea, BuiltUpArea, ExpectedPrice, ExpectedPriceText,
+                          IsRental, ExpectedRent, ExpectedRentText,
+                          Facing, Floor, TotalFloors, Furnishing, ParkingType, AgeOfProperty,
+                          VideoLink, Description, BrokerChainDetails, IPAddress)
+                      OUTPUT INSERTED.EnquiryId INTO @InsertedEnquiry
+                      VALUES (
+                          @SubmitterName, @Mobile, @WhatsApp, @Email, @SubmitterType,
+                          @PropertyType, @Location, @Address, @BHK, @PropertyPurpose,
+                          @CarpetArea, @BuiltUpArea, @ExpectedPrice, @ExpectedPriceText,
+                          @IsRental, @ExpectedRent, @ExpectedRentText,
+                          @Facing, @Floor, @TotalFloors, @Furnishing, @ParkingType, @AgeOfProperty,
+                          @VideoLink, @Description, @BrokerChainDetails, @IPAddress);
+                      DECLARE @Id INT = (SELECT EnquiryId FROM @InsertedEnquiry);
+                      IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.PropertyEnquiries') AND name = 'PropertyTitle')
+                         AND EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.PropertyEnquiries') AND name = 'PlotArea')
+                         AND EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.PropertyEnquiries') AND name = 'AreaUnit')
+                         AND EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.PropertyEnquiries') AND name = 'PriceUnit')
+                         AND EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.PropertyEnquiries') AND name = 'PriceType')
+                         AND EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.PropertyEnquiries') AND name = 'PriceNegotiable')
+                      BEGIN
+                          EXEC sys.sp_executesql
+                              N'UPDATE dbo.PropertyEnquiries SET PropertyTitle = @PropertyTitle, PlotArea = @PlotArea,
+                                  AreaUnit = @AreaUnit, PriceUnit = @PriceUnit, PriceType = @PriceType,
+                                  PriceNegotiable = @PriceNegotiable WHERE EnquiryId = @Id',
+                              N'@PropertyTitle NVARCHAR(300), @PlotArea DECIMAL(10,2), @AreaUnit NVARCHAR(20),
+                                @PriceUnit NVARCHAR(20), @PriceType NVARCHAR(20), @PriceNegotiable BIT, @Id INT',
+                              @PropertyTitle = @PropertyTitle, @PlotArea = @PlotArea, @AreaUnit = @AreaUnit,
+                              @PriceUnit = @PriceUnit, @PriceType = @PriceType,
+                              @PriceNegotiable = @PriceNegotiable, @Id = @Id;
+                      END;
+                      UPDATE dbo.PropertyEnquiries
+                      SET MaintenanceCharges = @MaintenanceCharges, MaintenanceChargesText = @MaintenanceChargesText
+                      WHERE EnquiryId = @Id;
+                      INSERT INTO dbo.ActivityLogs (ActivityType, Description, EntityType, EntityId)
+                      VALUES ('Property Enquiry Received', @ActivityDescription, 'PropertyEnquiry', @Id);
+                      COMMIT TRANSACTION;
+                      SELECT @Id;
+                  END TRY
+                  BEGIN CATCH
+                      IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+                      THROW;
+                  END CATCH;",
                 new
                 {
                     e.SubmitterName, e.Mobile,
@@ -91,11 +137,14 @@ namespace JayMatajiGroups.Repositories
                     e.Location,
                     Address       = (string?)e.Address,
                     BHK           = (string?)e.BHK,
+                    e.PropertyPurpose,
                     CarpetArea    = (decimal?)e.CarpetArea,
                     BuiltUpArea   = (decimal?)e.BuiltUpArea,
                     ExpectedPrice = (decimal?)e.ExpectedPrice,
+                    e.ExpectedPriceText,
                     e.IsRental,
                     ExpectedRent  = (decimal?)e.ExpectedRent,
+                    e.ExpectedRentText,
                     Facing        = (string?)e.Facing,
                     Floor         = (string?)e.Floor,
                     TotalFloors   = (int?)e.TotalFloors,
@@ -105,47 +154,17 @@ namespace JayMatajiGroups.Repositories
                     VideoLink     = (string?)e.VideoLink,
                     Description   = (string?)e.Description,
                     BrokerChainDetails = (string?)e.BrokerChainDetails,
-                    IPAddress     = (string?)e.IPAddress
+                    IPAddress     = (string?)e.IPAddress,
+                    PropertyTitle = (string?)e.PropertyTitle,
+                    PlotArea      = (decimal?)e.PlotArea,
+                    AreaUnit      = e.AreaUnit ?? "Sqft",
+                    PriceUnit     = e.PriceUnit ?? "Direct",
+                    PriceType     = e.PriceType ?? "Total",
+                    e.PriceNegotiable,
+                    MaintenanceCharges = (decimal?)e.MaintenanceCharges,
+                    e.MaintenanceChargesText,
+                    ActivityDescription = "New property enquiry from " + e.SubmitterName
                 });
-
-            // Log activity
-            await conn.ExecuteAsync(
-                @"INSERT INTO ActivityLogs (ActivityType, Description, EntityType, EntityId)
-                  VALUES ('Property Enquiry Received', @Desc, 'PropertyEnquiry', @Id)",
-                new { Desc = "New property enquiry from " + e.SubmitterName, Id = newId });
-
-            // Try to update the new optional columns if they exist in this DB deployment.
-            // Uses a safe conditional UPDATE so it won't fail on old databases.
-            try
-            {
-                await conn.ExecuteAsync(
-                    @"IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id=OBJECT_ID('PropertyEnquiries') AND name='PropertyTitle')
-                      BEGIN
-                        UPDATE PropertyEnquiries SET
-                            PropertyTitle       = @PropertyTitle,
-                            PlotArea            = @PlotArea,
-                            AreaUnit            = @AreaUnit,
-                            PriceUnit           = @PriceUnit,
-                            PriceType           = @PriceType,
-                            PriceNegotiable     = @PriceNegotiable,
-                            MaintenanceCharges  = @MaintenanceCharges
-                        WHERE EnquiryId = @Id
-                      END",
-                    new
-                    {
-                        PropertyTitle      = (string?)e.PropertyTitle,
-                        PlotArea           = (decimal?)e.PlotArea,
-                        AreaUnit           = e.AreaUnit ?? "Sqft",
-                        PriceUnit          = e.PriceUnit ?? "Direct",
-                        PriceType          = e.PriceType ?? "Total",
-                        e.PriceNegotiable,
-                        MaintenanceCharges = (decimal?)e.MaintenanceCharges,
-                        Id = newId
-                    });
-            }
-            catch { /* new columns not yet migrated – silently skip */ }
-
-            return newId;
         }
 
         public async Task<IEnumerable<PropertyEnquiry>> GetAllPropertyEnquiriesAsync(string? status = null)

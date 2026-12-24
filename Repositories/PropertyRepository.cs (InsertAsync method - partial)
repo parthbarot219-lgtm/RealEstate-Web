@@ -1,0 +1,159 @@
+private async Task<int> InsertAsync(Property p, IDbConnection conn, IDbTransaction? transaction)
+{
+    p.IsRental = p.PropertyPurpose == "For Rent" || p.PropertyPurpose == "For Sale & Rent";
+
+    // Parse text fields if they exist
+    var priceResult = PriceHelper.TryParseIndianCurrency(p.ExpectedPriceText);
+    if (priceResult.isValid && priceResult.value.HasValue)
+        p.ExpectedPrice = priceResult.value;
+
+    var rentResult = PriceHelper.TryParseIndianCurrency(p.ExpectedRentText);
+    if (rentResult.isValid && rentResult.value.HasValue)
+        p.ExpectedRent = rentResult.value;
+
+    var mainResult = PriceHelper.TryParseIndianCurrency(p.MaintenanceChargesText);
+    if (mainResult.isValid && mainResult.value.HasValue)
+        p.MaintenanceCharges = mainResult.value;
+
+    var depositResult = PriceHelper.TryParseIndianCurrency(p.SecurityDepositText);
+    if (depositResult.isValid && depositResult.value.HasValue)
+        p.SecurityDeposit = depositResult.value;
+
+    var newId = await conn.QuerySingleAsync<int>(
+        @"INSERT INTO Properties
+            (OwnerName, OwnerMobile, OwnerWhatsApp, OwnerEmail,
+             Location, Address, PropertyType, BHK,
+             CarpetArea, BuiltUpArea,
+             PropertyPurpose, ExpectedPrice, ExpectedPriceText, IsRental,
+             ExpectedRent, ExpectedRentText, SecurityDeposit, SecurityDepositText, LeaseDuration,
+             MaintenanceCharges, MaintenanceChargesText,
+             Facing, Floor, TotalFloors, Furnishing,
+             ParkingType, AgeOfProperty, VideoLink, Description,
+             Availability, IsDirectOwner, AssignedBrokerId, IsApproved)
+          VALUES
+            (@OwnerName, @OwnerMobile, @OwnerWhatsApp, @OwnerEmail,
+             @Location, @Address, @PropertyType, @BHK,
+             @CarpetArea, @BuiltUpArea,
+             @PropertyPurpose, @ExpectedPrice, @ExpectedPriceText, @IsRental,
+             @ExpectedRent, @ExpectedRentText, @SecurityDeposit, @SecurityDepositText, @LeaseDuration,
+             @MaintenanceCharges, @MaintenanceChargesText,
+             @Facing, @Floor, @TotalFloors, @Furnishing,
+             @ParkingType, @AgeOfProperty, @VideoLink, @Description,
+             @Availability, @IsDirectOwner, @AssignedBrokerId, 1);
+          SELECT CAST(SCOPE_IDENTITY() AS INT);",
+        new
+        {
+            p.OwnerName, p.OwnerMobile,
+            OwnerWhatsApp    = (string?)p.OwnerWhatsApp,
+            OwnerEmail       = (string?)p.OwnerEmail,
+            p.Location,
+            Address          = (string?)p.Address,
+            p.PropertyType,
+            BHK              = (string?)p.BHK,
+            CarpetArea       = (decimal?)p.CarpetArea,
+            BuiltUpArea      = (decimal?)p.BuiltUpArea,
+            PropertyPurpose  = p.PropertyPurpose ?? "For Sale",
+            ExpectedPrice    = (decimal?)p.ExpectedPrice,
+            ExpectedPriceText = (string?)p.ExpectedPriceText,
+            p.IsRental,
+            ExpectedRent     = (decimal?)p.ExpectedRent,
+            ExpectedRentText = (string?)p.ExpectedRentText,
+            SecurityDeposit  = (decimal?)p.SecurityDeposit,
+            SecurityDepositText = (string?)p.SecurityDepositText,
+            LeaseDuration    = (string?)p.LeaseDuration,
+            MaintenanceCharges = (decimal?)p.MaintenanceCharges,
+            MaintenanceChargesText = (string?)p.MaintenanceChargesText,
+            Facing           = (string?)p.Facing,
+            Floor            = (string?)p.Floor,
+            TotalFloors      = (int?)p.TotalFloors,
+            Furnishing       = (string?)p.Furnishing,
+            ParkingType      = (string?)p.ParkingType,
+            AgeOfProperty    = (int?)p.AgeOfProperty,
+            VideoLink        = (string?)p.VideoLink,
+            Description      = (string?)p.Description,
+            Availability     = p.Availability ?? "Available",
+            p.IsDirectOwner,
+            AssignedBrokerId = (int?)p.AssignedBrokerId
+        }, transaction);
+
+    // ... rest of method
+}private async Task<int> InsertAsync(Property p, IDbConnection conn, IDbTransaction? transaction)
+{
+    p.IsRental = p.PropertyPurpose == "For Rent" || p.PropertyPurpose == "For Sale & Rent";
+
+    // Parse text fields if they exist
+    var priceResult = PriceHelper.TryParseIndianCurrency(p.ExpectedPriceText);
+    if (priceResult.isValid && priceResult.value.HasValue)
+        p.ExpectedPrice = priceResult.value;
+
+    var rentResult = PriceHelper.TryParseIndianCurrency(p.ExpectedRentText);
+    if (rentResult.isValid && rentResult.value.HasValue)
+        p.ExpectedRent = rentResult.value;
+
+    var mainResult = PriceHelper.TryParseIndianCurrency(p.MaintenanceChargesText);
+    if (mainResult.isValid && mainResult.value.HasValue)
+        p.MaintenanceCharges = mainResult.value;
+
+    var depositResult = PriceHelper.TryParseIndianCurrency(p.SecurityDepositText);
+    if (depositResult.isValid && depositResult.value.HasValue)
+        p.SecurityDeposit = depositResult.value;
+
+    var newId = await conn.QuerySingleAsync<int>(
+        @"INSERT INTO Properties
+            (OwnerName, OwnerMobile, OwnerWhatsApp, OwnerEmail,
+             Location, Address, PropertyType, BHK,
+             CarpetArea, BuiltUpArea,
+             PropertyPurpose, ExpectedPrice, ExpectedPriceText, IsRental,
+             ExpectedRent, ExpectedRentText, SecurityDeposit, SecurityDepositText, LeaseDuration,
+             MaintenanceCharges, MaintenanceChargesText,
+             Facing, Floor, TotalFloors, Furnishing,
+             ParkingType, AgeOfProperty, VideoLink, Description,
+             Availability, IsDirectOwner, AssignedBrokerId, IsApproved)
+          VALUES
+            (@OwnerName, @OwnerMobile, @OwnerWhatsApp, @OwnerEmail,
+             @Location, @Address, @PropertyType, @BHK,
+             @CarpetArea, @BuiltUpArea,
+             @PropertyPurpose, @ExpectedPrice, @ExpectedPriceText, @IsRental,
+             @ExpectedRent, @ExpectedRentText, @SecurityDeposit, @SecurityDepositText, @LeaseDuration,
+             @MaintenanceCharges, @MaintenanceChargesText,
+             @Facing, @Floor, @TotalFloors, @Furnishing,
+             @ParkingType, @AgeOfProperty, @VideoLink, @Description,
+             @Availability, @IsDirectOwner, @AssignedBrokerId, 1);
+          SELECT CAST(SCOPE_IDENTITY() AS INT);",
+        new
+        {
+            p.OwnerName, p.OwnerMobile,
+            OwnerWhatsApp    = (string?)p.OwnerWhatsApp,
+            OwnerEmail       = (string?)p.OwnerEmail,
+            p.Location,
+            Address          = (string?)p.Address,
+            p.PropertyType,
+            BHK              = (string?)p.BHK,
+            CarpetArea       = (decimal?)p.CarpetArea,
+            BuiltUpArea      = (decimal?)p.BuiltUpArea,
+            PropertyPurpose  = p.PropertyPurpose ?? "For Sale",
+            ExpectedPrice    = (decimal?)p.ExpectedPrice,
+            ExpectedPriceText = (string?)p.ExpectedPriceText,
+            p.IsRental,
+            ExpectedRent     = (decimal?)p.ExpectedRent,
+            ExpectedRentText = (string?)p.ExpectedRentText,
+            SecurityDeposit  = (decimal?)p.SecurityDeposit,
+            SecurityDepositText = (string?)p.SecurityDepositText,
+            LeaseDuration    = (string?)p.LeaseDuration,
+            MaintenanceCharges = (decimal?)p.MaintenanceCharges,
+            MaintenanceChargesText = (string?)p.MaintenanceChargesText,
+            Facing           = (string?)p.Facing,
+            Floor            = (string?)p.Floor,
+            TotalFloors      = (int?)p.TotalFloors,
+            Furnishing       = (string?)p.Furnishing,
+            ParkingType      = (string?)p.ParkingType,
+            AgeOfProperty    = (int?)p.AgeOfProperty,
+            VideoLink        = (string?)p.VideoLink,
+            Description      = (string?)p.Description,
+            Availability     = p.Availability ?? "Available",
+            p.IsDirectOwner,
+            AssignedBrokerId = (int?)p.AssignedBrokerId
+        }, transaction);
+
+    // ... rest of method
+}

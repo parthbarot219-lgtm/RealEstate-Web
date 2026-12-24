@@ -78,6 +78,7 @@ All information submitted will be treated as confidential and used only for the 
       <form method="post" enctype="multipart/form-data" asp-action="Index" asp-controller="PropertyEnquiry" id="propForm">
         @Html.AntiForgeryToken()
         <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+        @if (ViewBag.PriceWarning != null) { <div class="alert alert-warning">@ViewBag.PriceWarning</div> }
 
         <!-- Section: Your Info -->
         <div class="form-sec-heading">
@@ -135,9 +136,10 @@ All information submitted will be treated as confidential and used only for the 
           </div>
           <div class="col-md-4">
             <label class="form-label" data-i18n="forSaleOrRent">For Sale or Rent?</label>
-            <select asp-for="IsRental" class="form-select">
-              <option value="false" data-i18n="forSale">For Sale</option>
-              <option value="true"  data-i18n="forRent">For Rent</option>
+            <select asp-for="PropertyPurpose" class="form-select" id="propertyPurposeSelect">
+              <option value="For Sale" data-i18n="forSale">For Sale</option>
+              <option value="For Rent" data-i18n="forRent">For Rent</option>
+              <option value="For Sale &amp; Rent">For Sale &amp; Rent</option>
             </select>
           </div>
           <div class="col-md-6">
@@ -166,17 +168,17 @@ All information submitted will be treated as confidential and used only for the 
               <option value="Sqft">Sqft</option><option value="SqYard">Sq Yard</option><option value="SqMeter">Sq Meter</option>
             </select>
           </div>
-          <div class="col-md-3">
+          <div class="col-md-3 enquiry-sale-price">
             <label class="form-label" data-i18n="expectedPrice">Expected Price (₹)</label>
-            <input asp-for="ExpectedPrice" type="number" class="form-control" data-i18n-ph="expectedPricePh" placeholder="Sale price" />
+            <input asp-for="ExpectedPriceText" type="text" maxlength="50" class="form-control" data-i18n-ph="expectedPricePh" placeholder="Sale price" />
           </div>
-          <div class="col-md-3">
+          <div class="col-md-3 enquiry-rent-price">
             <label class="form-label" data-i18n="expectedRent">Expected Rent (₹/mo)</label>
-            <input asp-for="ExpectedRent" type="number" class="form-control" data-i18n-ph="expectedRentPh" placeholder="Monthly rent" />
+            <input asp-for="ExpectedRentText" type="text" maxlength="50" class="form-control" data-i18n-ph="expectedRentPh" placeholder="Monthly rent" />
           </div>
-          <div class="col-md-3">
+          <div class="col-md-3 enquiry-rent-maintenance">
             <label class="form-label">Maintenance Charges (₹)</label>
-            <input asp-for="MaintenanceCharges" type="number" step="0.01" class="form-control" />
+            <input asp-for="MaintenanceChargesText" type="text" maxlength="50" class="form-control" />
           </div>
           <div class="col-md-3 d-flex align-items-center">
             <div class="form-check mt-4">

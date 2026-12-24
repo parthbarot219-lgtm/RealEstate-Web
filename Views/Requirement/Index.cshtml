@@ -86,11 +86,11 @@
                         <td>@r.PropertyType</td>
                         <td>@r.BHK</td>
                         <td class="text-nowrap">
-                            @if (r.BudgetMin.HasValue || r.BudgetMax.HasValue)
+                            @if (r.BudgetMin.HasValue || r.BudgetMax.HasValue || !string.IsNullOrWhiteSpace(r.BudgetMinText) || !string.IsNullOrWhiteSpace(r.BudgetMaxText))
                             {
-                                <span>₹@((r.BudgetMin / 100000)?.ToString("N1"))L</span>
+                                <span>@r.BudgetMinDisplay</span>
                                 <span class="text-muted">–</span>
-                                <span>₹@((r.BudgetMax / 100000)?.ToString("N1"))L</span>
+                                <span>@r.BudgetMaxDisplay</span>
                             }
                         </td>
                         <td>

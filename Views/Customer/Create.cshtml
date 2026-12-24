@@ -93,12 +93,12 @@
                             </select>
                         </div>
                         <div class="col-md-3">
-                            <label asp-for="BudgetMin" class="form-label">Budget Min (₹)</label>
-                            <input asp-for="BudgetMin" type="number" class="form-control" placeholder="Min budget" />
+                            <label asp-for="BudgetMinText" class="form-label">Budget Min (₹)</label>
+                            <input asp-for="BudgetMinText" type="text" maxlength="50" class="form-control" placeholder="e.g. 10 Lakh" />
                         </div>
                         <div class="col-md-3">
-                            <label asp-for="BudgetMax" class="form-label">Budget Max (₹)</label>
-                            <input asp-for="BudgetMax" type="number" class="form-control" placeholder="Max budget" />
+                            <label asp-for="BudgetMaxText" class="form-label">Budget Max (₹)</label>
+                            <input asp-for="BudgetMaxText" type="text" maxlength="50" class="form-control" placeholder="e.g. 1 Cr" />
                         </div>
                         <div class="col-md-3">
                             <label asp-for="AreaRequirement" class="form-label">Area Requirement</label>

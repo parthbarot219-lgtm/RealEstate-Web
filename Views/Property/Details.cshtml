@@ -2,7 +2,7 @@
 @{
     ViewData["Title"] = "Property: " + Model.PropertyCode;
     var chain = ViewBag.BrokerChain as List<JayMatajiGroups.Models.PropertyBrokerChain> ?? new();
-    var waMsg = Uri.EscapeDataString($"🏠 Property Details\n\nID: {Model.PropertyCode}\n{Model.PropertyTitle}\nLocation: {Model.Location}\nType: {Model.PropertyType} | BHK: {Model.BHK}\nArea: {Model.CarpetArea} {Model.AreaUnit ?? "Sqft"}\nPrice: {Model.PriceDisplay}\nFurnishing: {Model.Furnishing}\n\nFor more details, contact Jay Mataji Groups.");
+    var waMsg = $"🏠 Property Details\n\nID: {Model.PropertyCode}\n{Model.PropertyTitle}\nLocation: {Model.Location}\nType: {Model.PropertyType} | BHK: {Model.BHK}\nArea: {Model.CarpetArea} {Model.AreaUnit ?? "Sqft"}\nPrice: {Model.PriceDisplay}\nFurnishing: {Model.Furnishing}\n\nFor more details, contact Jay Mataji Groups.";
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -18,9 +18,16 @@
             <i class="fas fa-share-alt me-1"></i>Customer Profile
         </a>
         @if (!string.IsNullOrEmpty(Model.OwnerWhatsApp)) {
-            <a href="https://wa.me/91@Model.OwnerWhatsApp.Replace(" ", "")?text=@waMsg" target="_blank" class="btn-whatsapp">
-                <i class="fab fa-whatsapp"></i> Owner
-            </a>
+            var waLink = WhatsAppHelper.Link(Model.OwnerWhatsApp, waMsg);
+            if (waLink is not null) {
+                <a href="@(waLink)" target="_blank" rel="noopener" class="btn-whatsapp">
+                    <i class="fab fa-whatsapp"></i> Owner
+                </a>
+            } else {
+                <button type="button" class="btn-whatsapp" disabled title="Invalid mobile number">
+                    <i class="fab fa-whatsapp"></i> Owner
+                </button>
+            }
         }
     </div>
 </div>
@@ -141,11 +148,11 @@
                         @if (Model.PropertyPurpose == "For Rent" || Model.PropertyPurpose == "For Sale & Rent")
                         {
                             <div class="fw-bold text-success fs-5">
-                                ₹@Model.ExpectedRent?.ToString("N0")/month
-                                @if (Model.SecurityDeposit.HasValue)
+                                @Model.RentDisplay/month
+                                @if (Model.SecurityDeposit.HasValue || !string.IsNullOrWhiteSpace(Model.SecurityDepositText))
                                 {
                                     <small class="text-muted fs-6 ms-2">
-                                        Deposit: ₹@Model.SecurityDeposit?.ToString("N0")
+                                        Deposit: @Model.DepositDisplay
                                     </small>
                                 }
                             </div>
@@ -179,7 +186,7 @@
                             (Label: "Furnishing",   Value: Model.Furnishing ?? ""),
                             (Label: "Parking",      Value: Model.ParkingType ?? ""),
                             (Label: "Age",          Value: Model.AgeOfProperty.HasValue ? $"{Model.AgeOfProperty} years" : ""),
-                            (Label: "Maintenance",  Value: Model.MaintenanceCharges.HasValue ? $"₹{Model.MaintenanceCharges:N0}/mo" : "")
+                            (Label: "Maintenance",  Value: !string.IsNullOrWhiteSpace(Model.MaintenanceChargesText) ? $"{Model.MaintenanceChargesText}/mo" : Model.MaintenanceCharges.HasValue ? $"₹{Model.MaintenanceCharges:N0}/mo" : "")
                         };
                     }
                     @foreach (var item in propItems) {

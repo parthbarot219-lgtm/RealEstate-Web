@@ -32,12 +32,17 @@
                         <td>
                             @e.Mobile
                             @if (!string.IsNullOrEmpty(e.WhatsApp)) {
-                                <a href="https://wa.me/91@e.WhatsApp.Replace(" ", "")" target="_blank" class="btn-whatsapp py-1 px-2 rounded ms-1" style="font-size:11px;"><i class="fab fa-whatsapp"></i></a>
+                                var waLink = WhatsAppHelper.Link(e.WhatsApp);
+                                if (waLink is not null) {
+                                    <a href="@(waLink)" target="_blank" rel="noopener" class="btn-whatsapp py-1 px-2 rounded ms-1" style="font-size:11px;"><i class="fab fa-whatsapp"></i></a>
+                                } else {
+                                    <button type="button" class="btn-whatsapp py-1 px-2 rounded ms-1" style="font-size:11px;" disabled title="Invalid mobile number"><i class="fab fa-whatsapp"></i></button>
+                                }
                             }
                         </td>
                         <td>@e.Purpose</td>
                         <td>@e.PreferredLocation</td>
-                        <td><small>₹@((e.BudgetFrom/100000)?.ToString("N1"))L–₹@((e.BudgetTo/100000)?.ToString("N1"))L</small></td>
+                        <td><small>@e.BudgetFromDisplay–@e.BudgetToDisplay</small></td>
                         <td><small>@e.SubmittedAt.ToString("dd MMM yy")</small></td>
                         <td><span class="status-badge status-@e.Status?.ToLower()">@e.Status</span></td>
                         <td>
