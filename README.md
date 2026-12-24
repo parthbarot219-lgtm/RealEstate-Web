@@ -62,14 +62,14 @@ For Visual Studio 2022, open the solution, restore NuGet packages, select the ap
 ## Project Structure
 
 RealEstate-Web/
-??? Pages/                  # Razor Pages, layouts, and page handlers
-??? wwwroot/                # Static files such as CSS, JavaScript, and images
-??? Data/                   # Database context and data-access components, if present
-??? Models/                 # Domain and view models, if present
-??? Migrations/             # Entity Framework Core migrations, if present
-??? appsettings.json        # Base application configuration
-??? Program.cs              # Application startup and service configuration
-??? *.csproj                # Project and package configuration
+├── Pages/                  # Razor Pages, layouts, and page handlers
+├── wwwroot/                # Static files such as CSS, JavaScript, and images
+├── Data/                   # Database context and data-access components, if present
+├── Models/                 # Domain and view models, if present
+├── Migrations/             # Entity Framework Core migrations, if present
+├── appsettings.json        # Base application configuration
+├── Program.cs              # Application startup and service configuration
+└── *.csproj                # Project and package configuration
 
 The exact folders may vary as the application evolves.
 
